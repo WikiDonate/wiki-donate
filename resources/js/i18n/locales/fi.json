@@ -252,7 +252,8 @@
         "paymentStatus": "Maksun tila",
         "distributionStatus": "Jakelun tila",
         "distributed": "Jaettu",
-        "partiallyDistributed": "Osittain jaettu"
+        "partiallyDistributed": "Osittain jaettu",
+        "refunded": "Hyvitetty"
     },
     "article": {
         "loading": "Ladataan artikkelia",
@@ -687,7 +688,8 @@
         "before": "Ennen",
         "after": "jälkeen",
         "copyFailed": "Ei voitu kopioida leikepöydälle.",
-        "syncStatusesHint": "Täsmennä kaikki odottavat maksut PayPalin kanssa"
+        "syncStatusesHint": "Täsmennä kaikki odottavat maksut PayPalin kanssa",
+        "refund": "Palauttaa"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Kaikki oikeudet pidätetään."

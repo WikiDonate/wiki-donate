@@ -252,7 +252,8 @@
         "paymentStatus": "கட்டண நிலை",
         "distributionStatus": "விநியோக நிலை",
         "distributed": "விநியோகிக்கப்பட்டது",
-        "partiallyDistributed": "பகுதி விநியோகம்"
+        "partiallyDistributed": "பகுதி விநியோகம்",
+        "refunded": "திருப்பி கொடுக்கப்பட்டது"
     },
     "article": {
         "loading": "கட்டுரையை ஏற்றுகிறது",
@@ -687,7 +688,8 @@
         "before": "முன்பு",
         "after": "பிறகு",
         "copyFailed": "கிளிப்போர்டுக்கு நகலெடுக்க முடியவில்லை.",
-        "syncStatusesHint": "PayPal உடன் நிலுவையில் உள்ள ஒவ்வொரு பேஅவுட்டையும் சரிசெய்யவும்"
+        "syncStatusesHint": "PayPal உடன் நிலுவையில் உள்ள ஒவ்வொரு பேஅவுட்டையும் சரிசெய்யவும்",
+        "refund": "பணத்தைத் திரும்பப்பெறுதல்"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை."

@@ -252,7 +252,8 @@
         "paymentStatus": "付款状态",
         "distributionStatus": "分布状况",
         "distributed": "分布式",
-        "partiallyDistributed": "部分分布"
+        "partiallyDistributed": "部分分布",
+        "refunded": "已退款"
     },
     "article": {
         "loading": "加载文章",
@@ -687,7 +688,8 @@
         "before": "之前",
         "after": "之后",
         "copyFailed": "无法复制到剪贴板。",
-        "syncStatusesHint": "与 PayPal 核对每笔待付款"
+        "syncStatusesHint": "与 PayPal 核对每笔待付款",
+        "refund": "退款"
     },
     "footer": {
         "copyright": "© {year} 维基捐赠.org。版权所有。"

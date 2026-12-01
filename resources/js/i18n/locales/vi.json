@@ -252,7 +252,8 @@
         "paymentStatus": "Trạng thái thanh toán",
         "distributionStatus": "Tình trạng phân phối",
         "distributed": "phân phối",
-        "partiallyDistributed": "Phân phối một phần"
+        "partiallyDistributed": "Phân phối một phần",
+        "refunded": "Đã hoàn tiền"
     },
     "article": {
         "loading": "Đang tải bài viết",
@@ -687,7 +688,8 @@
         "before": "trước đây",
         "after": "Sau",
         "copyFailed": "Không thể sao chép vào bảng nhớ tạm.",
-        "syncStatusesHint": "Điều chỉnh mọi khoản thanh toán đang chờ xử lý với PayPal"
+        "syncStatusesHint": "Điều chỉnh mọi khoản thanh toán đang chờ xử lý với PayPal",
+        "refund": "Đền bù"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Mọi quyền được bảo lưu."

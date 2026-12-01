@@ -252,7 +252,8 @@
         "paymentStatus": "የክፍያ ሁኔታ",
         "distributionStatus": "የስርጭት ሁኔታ",
         "distributed": "ተሰራጭቷል።",
-        "partiallyDistributed": "በከፊል ተሰራጭቷል።"
+        "partiallyDistributed": "በከፊል ተሰራጭቷል።",
+        "refunded": "ተመላሽ ተደርጓል"
     },
     "article": {
         "loading": "አንቀፅን በመጫን ላይ",
@@ -687,7 +688,8 @@
         "before": "በፊት",
         "after": "በኋላ",
         "copyFailed": "ወደ ቅንጥብ ሰሌዳ መቅዳት አልተቻለም።",
-        "syncStatusesHint": "በመጠባበቅ ላይ ያለ ክፍያን ሁሉ ከPayPal ጋር ማስታረቅ"
+        "syncStatusesHint": "በመጠባበቅ ላይ ያለ ክፍያን ሁሉ ከPayPal ጋር ማስታረቅ",
+        "refund": "ተመላሽ ገንዘብ"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org ሁሉም መብቶች የተጠበቁ ናቸው።"

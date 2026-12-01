@@ -252,7 +252,8 @@
         "paymentStatus": "מצב תשלום",
         "distributionStatus": "מצב הפצה",
         "distributed": "מופץ",
-        "partiallyDistributed": "מופץ חלקית"
+        "partiallyDistributed": "מופץ חלקית",
+        "refunded": "הוחזר"
     },
     "article": {
         "loading": "טוען מאמר",
@@ -687,7 +688,8 @@
         "before": "לפני",
         "after": "אחרי",
         "copyFailed": "לא ניתן היה להעתיק ללוח.",
-        "syncStatusesHint": "התאם כל תשלום ממתין עם PayPal"
+        "syncStatusesHint": "התאם כל תשלום ממתין עם PayPal",
+        "refund": "הֶחזֵר"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. כֹּל הַזְכוּיוֹת שְׁמוּרוֹת."

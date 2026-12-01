@@ -252,7 +252,8 @@
         "paymentStatus": "Ödeme durumu",
         "distributionStatus": "Dağıtım durumu",
         "distributed": "Dağıtılmış",
-        "partiallyDistributed": "Kısmen dağıtılmış"
+        "partiallyDistributed": "Kısmen dağıtılmış",
+        "refunded": "Geri ödeme yapıldı"
     },
     "article": {
         "loading": "Makale Yükleniyor",
@@ -687,7 +688,8 @@
         "before": "önce",
         "after": "Sonra",
         "copyFailed": "Panoya kopyalanamadı.",
-        "syncStatusesHint": "Bekleyen her ödemeyi PayPal ile uzlaştırın"
+        "syncStatusesHint": "Bekleyen her ödemeyi PayPal ile uzlaştırın",
+        "refund": "Geri ödemek"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Her hakkı saklıdır."

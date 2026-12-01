@@ -252,7 +252,8 @@
         "paymentStatus": "Stan płatności",
         "distributionStatus": "Stan dystrybucji",
         "distributed": "Rozproszone",
-        "partiallyDistributed": "Częściowo rozproszone"
+        "partiallyDistributed": "Częściowo rozproszone",
+        "refunded": "Zwrócono pieniądze"
     },
     "article": {
         "loading": "Ładowanie artykułu",
@@ -687,7 +688,8 @@
         "before": "Przed",
         "after": "po",
         "copyFailed": "Nie można skopiować do schowka.",
-        "syncStatusesHint": "Uzgodnij każdą oczekującą wypłatę w systemie PayPal"
+        "syncStatusesHint": "Uzgodnij każdą oczekującą wypłatę w systemie PayPal",
+        "refund": "Refundacja"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Wszelkie prawa zastrzeżone."

@@ -34,6 +34,8 @@
                         >
                             <option value="">{{ t('admin.allStatus') }}</option>
                             <option value="completed">{{ t('admin.completed') }}</option>
+                            <option value="pending">{{ t('report.pending') }}</option>
+                            <option value="refunded">{{ t('report.refunded') }}</option>
                             <option value="expired">{{ t('admin.expired') }}</option>
                             <option value="failed">{{ t('admin.failed') }}</option>
                         </select>
@@ -198,6 +200,7 @@
     function statusVariant(status) {
         if (status === 'completed' || status === 'succeeded') return 'success'
         if (status === 'pending') return 'warning'
+        if (status === 'refunded') return 'amber'
         return 'danger'
     }
 

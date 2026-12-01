@@ -252,7 +252,8 @@
         "paymentStatus": "Fizetési állapot",
         "distributionStatus": "Elosztási állapot",
         "distributed": "Elosztott",
-        "partiallyDistributed": "Részben elosztva"
+        "partiallyDistributed": "Részben elosztva",
+        "refunded": "Visszatérítve"
     },
     "article": {
         "loading": "Cikk betöltése",
@@ -687,7 +688,8 @@
         "before": "Azelőtt",
         "after": "Utána",
         "copyFailed": "Nem sikerült a vágólapra másolni.",
-        "syncStatusesHint": "Minden függőben lévő kifizetést egyeztet a PayPal-lal"
+        "syncStatusesHint": "Minden függőben lévő kifizetést egyeztet a PayPal-lal",
+        "refund": "Visszatérítés"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Minden jog fenntartva."

@@ -95,4 +95,20 @@ interface PaymentProvider
      * @throws PaymentProviderException when unsupported
      */
     public function payout(array $items, string $senderBatchId, string $emailSubject = '', string $emailMessage = ''): array;
+
+    /**
+     * Refund a captured payment (optional capability).
+     *
+     * Used when a donor's allocation can never be paid out to its organization
+     * (blocked/reversed payout), so the donor's share is returned. Providers
+     * that cannot refund throw PaymentProviderException.
+     *
+     * @param  string  $reference  gateway id to refund (PayPal capture id,
+     *                             Stripe payment-intent id)
+     * @param  float|null  $amount  partial refund; null = full refund
+     * @return array{reference: string, status: ?string, amount: float, raw: array}
+     *
+     * @throws PaymentProviderException when unsupported or the gateway refuses
+     */
+    public function refund(string $reference, ?float $amount = null, string $currency = 'USD'): array;
 }

@@ -252,7 +252,8 @@
         "paymentStatus": "পেমেন্ট স্ট্যাটাস",
         "distributionStatus": "বিতরণের অবস্থা",
         "distributed": "বিতরণ করা হয়েছে",
-        "partiallyDistributed": "আংশিক বিতরণ"
+        "partiallyDistributed": "আংশিক বিতরণ",
+        "refunded": "ফেরত দেওয়া হয়েছে"
     },
     "article": {
         "loading": "প্রবন্ধ লোড হচ্ছে",
@@ -687,7 +688,8 @@
         "before": "আগে",
         "after": "পরে",
         "copyFailed": "ক্লিপবোর্ডে অনুলিপি করা যায়নি।",
-        "syncStatusesHint": "পেপ্যালের সাথে প্রতিটি মুলতুবি পেআউট পুনর্মিলন করুন"
+        "syncStatusesHint": "পেপ্যালের সাথে প্রতিটি মুলতুবি পেআউট পুনর্মিলন করুন",
+        "refund": "ফেরত"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. সর্বস্বত্ব সংরক্ষিত"

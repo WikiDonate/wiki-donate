@@ -1,0 +1,352 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Article;
+use App\Models\Donation;
+use App\Models\DonationFormula;
+use App\Models\Organization;
+use App\Models\OrganizationPayout;
+use App\Models\PaymentMethod;
+use App\Models\User;
+use App\Services\Payment\PaymentCredentials;
+use App\Services\Payment\RefundService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class DonationRefundTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private DonationFormula $formula;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Role::firstOrCreate(['name' => 'Admin']);
+
+        $this->seedPayPalRegistryCredentials();
+
+        $this->admin = User::factory()->create();
+        $this->admin->assignRole('Admin');
+
+        $article = Article::create([
+            'title' => 'Refund Article',
+            'slug' => 'refund-article-'.uniqid(),
+        ]);
+
+        $this->formula = DonationFormula::create([
+            'article_id' => $article->id,
+            'user_id' => $this->admin->id,
+            'name' => 'Refund Formula',
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
+            ],
+        ]);
+    }
+
+    private function seedPayPalRegistryCredentials(): void
+    {
+        PaymentMethod::query()
+            ->where('code', PaymentMethod::CODE_PAYPAL)
+            ->firstOrFail()
+            ->forceFill([
+                'credentials' => [
+                    'client_id' => 'fake-client-id',
+                    'client_secret' => 'fake-client-secret',
+                ],
+            ])
+            ->save();
+
+        app(PaymentCredentials::class)->flush();
+    }
+
+    private function asAdmin(): self
+    {
+        $token = $this->admin->createToken('test')->plainTextToken;
+
+        return $this->withHeader('Authorization', "Bearer {$token}");
+    }
+
+    /** Paypal donations need a capture id in metadata to be refundable. */
+    private function completedDonation(float $amount, int $percentage = 100, string $captureId = 'CAP-1'): Donation
+    {
+        return Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-'.uniqid(),
+            'donor_email' => 'donor@example.com',
+            'amount' => $amount,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => $captureId,
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => $percentage],
+                ],
+            ],
+        ]);
+    }
+
+    private function fakeRefundSuccess(): void
+    {
+        Http::fake([
+            '*/v1/oauth2/token' => Http::response([
+                'access_token' => 'fake-token',
+                'expires_in' => 3600,
+                'token_type' => 'Bearer',
+            ]),
+            '*/v2/payments/captures/*/refund' => Http::response([
+                'id' => 'REFUND-1',
+                'status' => 'COMPLETED',
+                'amount' => ['value' => '100.00', 'currency_code' => 'USD'],
+            ]),
+        ]);
+    }
+
+    public function test_blocked_payout_refunds_unpaid_donors(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->completedDonation(100);
+
+        // Unverified org => guard blocks the payout => donors are refunded.
+        $organization = Organization::create([
+            'name' => 'Refund Charity',
+            'normalized_name' => Organization::normalizeName('Refund Charity'),
+            'paypal_email' => 'finance@refund.example',
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => $organization->id, 'percentage' => 100],
+            ],
+        ]);
+
+        $response = $this->asAdmin()->postJson('/api/v1/admin/payouts', [
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Refund Charity',
+            'amount' => 100,
+            'currency' => 'usd',
+        ]);
+
+        $response->assertStatus(422);
+
+        $donation->refresh();
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+        $this->assertNotNull($donation->refunded_at);
+        $this->assertSame('REFUND-1', $donation->refund_reference);
+        $this->assertSame('100.00', (string) $donation->refund_amount);
+
+        $this->assertDatabaseHas('transaction_logs', [
+            'event' => 'donation.refunded',
+            'subject_type' => Donation::class,
+            'subject_id' => $donation->id,
+        ]);
+    }
+
+    public function test_refunds_multiple_donors_each_only_their_share(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $first = $this->completedDonation(100);
+        $second = $this->completedDonation(50);
+
+        $organization = Organization::create([
+            'name' => 'Refund Charity',
+            'normalized_name' => Organization::normalizeName('Refund Charity'),
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => $organization->id, 'percentage' => 100],
+            ],
+        ]);
+
+        $this->asAdmin()->postJson('/api/v1/admin/payouts', [
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Refund Charity',
+            'amount' => 100,
+            'currency' => 'usd',
+        ])->assertStatus(422);
+
+        $this->assertSame(Donation::STATUS_REFUNDED, $first->refresh()->status);
+        $this->assertSame(Donation::STATUS_REFUNDED, $second->refresh()->status);
+        $this->assertSame('100.00', (string) $first->refund_amount);
+        $this->assertSame('50.00', (string) $second->refund_amount);
+    }
+
+    public function test_partial_org_share_is_refunded_not_the_whole_donation(): void
+    {
+        $this->fakeRefundSuccess();
+
+        // 50% to the blocked org, 50% to another org.
+        $donation = $this->completedDonation(100, percentage: 50);
+
+        $organization = Organization::create([
+            'name' => 'Refund Charity',
+            'normalized_name' => Organization::normalizeName('Refund Charity'),
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => $organization->id, 'percentage' => 50],
+                ['organization' => 'Other Charity', 'organization_id' => null, 'percentage' => 50],
+            ],
+        ]);
+
+        $this->asAdmin()->postJson('/api/v1/admin/payouts', [
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Refund Charity',
+            'amount' => 50,
+            'currency' => 'usd',
+        ])->assertStatus(422);
+
+        $this->assertSame('50.00', (string) $donation->refresh()->refund_amount);
+    }
+
+    public function test_ambiguous_provider_error_leaves_donation_completed(): void
+    {
+        // Refund endpoint 500s: the donation must stay completed for a retry.
+        Http::fake([
+            '*/v1/oauth2/token' => Http::response(['access_token' => 't', 'expires_in' => 3600]),
+            '*/v2/payments/captures/*/refund' => Http::response(['error' => 'boom'], 500),
+        ]);
+
+        $donation = $this->completedDonation(100);
+
+        $organization = Organization::create([
+            'name' => 'Refund Charity',
+            'normalized_name' => Organization::normalizeName('Refund Charity'),
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => $organization->id, 'percentage' => 100],
+            ],
+        ]);
+
+        $this->asAdmin()->postJson('/api/v1/admin/payouts', [
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Refund Charity',
+            'amount' => 100,
+            'currency' => 'usd',
+        ])->assertStatus(422);
+
+        $donation->refresh();
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
+        $this->assertNull($donation->refund_reference);
+    }
+
+    public function test_already_refunded_donation_is_not_refunded_twice(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->completedDonation(100);
+        $donation->forceFill([
+            'status' => Donation::STATUS_REFUNDED,
+            'refunded_at' => now(),
+            'refund_reference' => 'REFUND-EXISTING',
+            'refund_amount' => 100,
+        ])->save();
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $this->assertSame(0, $result['refunded']);
+        $this->assertSame('REFUND-EXISTING', $donation->refresh()->refund_reference);
+    }
+
+    public function test_auto_refunds_can_be_disabled(): void
+    {
+        config(['donations.auto_refunds' => false]);
+
+        $this->fakeRefundSuccess();
+
+        $donation = $this->completedDonation(100);
+
+        $organization = Organization::create([
+            'name' => 'Refund Charity',
+            'normalized_name' => Organization::normalizeName('Refund Charity'),
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => $organization->id, 'percentage' => 100],
+            ],
+        ]);
+
+        $this->asAdmin()->postJson('/api/v1/admin/payouts', [
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Refund Charity',
+            'amount' => 100,
+            'currency' => 'usd',
+        ])->assertStatus(422);
+
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->refresh()->status);
+    }
+
+    public function test_donation_without_capture_reference_is_skipped(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-LEGACY',
+            'amount' => 100,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'legacy',
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
+                ],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $this->assertSame(0, $result['refunded']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->refresh()->status);
+    }
+
+    public function test_refund_is_capped_at_the_unpaid_balance_when_already_partly_paid(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->completedDonation(100);
+
+        // A paid payout of 60 means only 40 of the 100 allocation is unpaid.
+        OrganizationPayout::create([
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Refund Charity',
+            'organization_key' => OrganizationPayout::makeKey('Refund Charity'),
+            'amount' => 60,
+            'currency' => 'USD',
+            'type' => 'partial',
+            'status' => 'paid',
+            'paid_at' => now(),
+            'actor_id' => $this->admin->id,
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $this->assertSame(1, $result['refunded']);
+        $this->assertSame('40.00', (string) $donation->refresh()->refund_amount);
+    }
+}

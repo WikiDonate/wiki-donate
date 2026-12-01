@@ -252,7 +252,8 @@
         "paymentStatus": "وضعیت پرداخت",
         "distributionStatus": "وضعیت توزیع",
         "distributed": "توزیع شده است",
-        "partiallyDistributed": "به طور جزئی توزیع شده است"
+        "partiallyDistributed": "به طور جزئی توزیع شده است",
+        "refunded": "بازپرداخت شد"
     },
     "article": {
         "loading": "در حال بارگذاری مقاله",
@@ -687,7 +688,8 @@
         "before": "قبل از",
         "after": "بعد از",
         "copyFailed": "در کلیپ بورد کپی نشد.",
-        "syncStatusesHint": "هر پرداخت معلق را با PayPal تطبیق دهید"
+        "syncStatusesHint": "هر پرداخت معلق را با PayPal تطبیق دهید",
+        "refund": "بازپرداخت"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org تمامی حقوق محفوظ است."

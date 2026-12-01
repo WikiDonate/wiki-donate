@@ -252,7 +252,8 @@
         "paymentStatus": "भुगतान की स्थिति",
         "distributionStatus": "वितरण की स्थिति",
         "distributed": "वितरित",
-        "partiallyDistributed": "आंशिक रूप से वितरित"
+        "partiallyDistributed": "आंशिक रूप से वितरित",
+        "refunded": "वापसी की गई है"
     },
     "article": {
         "loading": "आलेख लोड हो रहा है",
@@ -687,7 +688,8 @@
         "before": "पहले",
         "after": "बाद में",
         "copyFailed": "क्लिपबोर्ड पर कॉपी नहीं किया जा सका.",
-        "syncStatusesHint": "पेपैल के साथ प्रत्येक लंबित भुगतान का समाधान करें"
+        "syncStatusesHint": "पेपैल के साथ प्रत्येक लंबित भुगतान का समाधान करें",
+        "refund": "धनवापसी"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. सर्वाधिकार सुरक्षित।"

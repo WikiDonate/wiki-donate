@@ -252,7 +252,8 @@
         "paymentStatus": "Status pembayaran",
         "distributionStatus": "Status distribusi",
         "distributed": "Didistribusikan",
-        "partiallyDistributed": "Didistribusikan sebagian"
+        "partiallyDistributed": "Didistribusikan sebagian",
+        "refunded": "Dikembalikan"
     },
     "article": {
         "loading": "Memuat Artikel",
@@ -687,7 +688,8 @@
         "before": "Sebelumnya",
         "after": "Setelah",
         "copyFailed": "Tidak dapat menyalin ke papan klip.",
-        "syncStatusesHint": "Rekonsiliasi setiap pembayaran yang tertunda dengan PayPal"
+        "syncStatusesHint": "Rekonsiliasi setiap pembayaran yang tertunda dengan PayPal",
+        "refund": "Pengembalian dana"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Semua hak dilindungi undang-undang."

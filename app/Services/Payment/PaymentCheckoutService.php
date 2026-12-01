@@ -9,6 +9,7 @@ use App\Models\DonationFormula;
 use App\Models\PaymentPendingOrder;
 use App\Models\TransactionLog;
 use App\Rules\SupportedCurrency;
+use App\Services\Ledger\LedgerService;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -201,6 +202,7 @@ class PaymentCheckoutService
                 'amount' => $facts['amount'] ?? $pending->amount,
                 'currency' => $recordedCurrency,
                 'status' => 'completed',
+                'completed_at' => now(),
                 'metadata' => [
                     'payment_id' => $facts['payment_id'] ?? $reference,
                     'payer_id' => $facts['payer_id'] ?? null,
@@ -238,6 +240,8 @@ class PaymentCheckoutService
                 ],
                 'meta' => ['payment_method' => $code],
             ]);
+
+            app(LedgerService::class)->recordDonation($donation);
 
             Log::info('Donation recorded from client capture', [
                 'donation_id' => $donation->id,

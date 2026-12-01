@@ -252,7 +252,8 @@
         "paymentStatus": "ચુકવણી સ્થિતિ",
         "distributionStatus": "વિતરણ સ્થિતિ",
         "distributed": "વિતરિત",
-        "partiallyDistributed": "આંશિક રીતે વિતરિત"
+        "partiallyDistributed": "આંશિક રીતે વિતરિત",
+        "refunded": "રિફંડ"
     },
     "article": {
         "loading": "લેખ લોડ કરી રહ્યું છે",
@@ -687,7 +688,8 @@
         "before": "પહેલાં",
         "after": "પછી",
         "copyFailed": "ક્લિપબોર્ડ પર કૉપિ કરી શકાયું નથી.",
-        "syncStatusesHint": "PayPal સાથે દરેક બાકી ચૂકવણીનું સમાધાન કરો"
+        "syncStatusesHint": "PayPal સાથે દરેક બાકી ચૂકવણીનું સમાધાન કરો",
+        "refund": "રિફંડ"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. સર્વાધિકાર આરક્ષિત."

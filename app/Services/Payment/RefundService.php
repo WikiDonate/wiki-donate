@@ -1,0 +1,364 @@
+<?php
+
+namespace App\Services\Payment;
+
+use App\Models\Donation;
+use App\Models\DonationFormula;
+use App\Models\OrganizationPayout;
+use App\Models\TransactionLog;
+use App\Rules\SupportedCurrency;
+use App\Services\Ledger\LedgerService;
+use App\Services\Payout\OrganizationPayoutService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Refunds donors whose allocation to an organization can never be paid out.
+ *
+ * When a payout to an organization is blocked (unverified / no receiving
+ * email / rail not enabled) or is reversed by the provider, the money that was
+ * collected for that organization's share but never delivered is returned to
+ * the donors — automatically.
+ *
+ * Safety rules (each is load-bearing):
+ *  - Only the blocked organization's SHARE of each donation is refunded, never
+ *    the whole donation (other allocations stay payable).
+ *  - Only the UNPAID portion is refunded. If some of the allocation was already
+ *    paid out, only the remainder is returned, so a refund can never drive the
+ *    organization's ledger balance negative.
+ *  - Ambiguous provider errors leave the donation completed (a "refund will be
+ *    retried" trace is logged) — the donation is only marked refunded once the
+ *    provider confirms. Mirrors the payout rule that an ambiguous submit stays
+ *    pending, never failed.
+ *  - Idempotent: a donation already carrying a refund_reference is skipped.
+ */
+class RefundService
+{
+    /** Tolerance for float comparisons, matching the payout overpay guard. */
+    private const EPSILON = 0.009;
+
+    public function __construct(
+        private OrganizationPayoutService $payouts,
+        private LedgerService $ledger,
+    ) {}
+
+    /**
+     * Refund every donor whose share of $organizationKey on $formulaId was
+     * collected but never (fully) paid out.
+     *
+     * @return array{refunded:int, skipped:int, failed:int, amount:float}
+     */
+    public function refundBlockedAllocation(int $formulaId, string $organizationKey, int $actorId = 0, string $reason = 'payout_blocked'): array
+    {
+        $formula = DonationFormula::whereKey($formulaId)->first();
+
+        if (! $formula) {
+            return ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
+        }
+
+        $key = OrganizationPayout::makeKey($organizationKey);
+        $match = collect($formula->formula ?? [])->first(
+            fn ($row) => is_array($row)
+                && isset($row['organization'])
+                && OrganizationPayout::makeKey((string) $row['organization']) === $key
+        );
+
+        if (! $match) {
+            return ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
+        }
+
+        $percentage = (float) ($match['percentage'] ?? 0);
+        $organizationId = isset($match['organization_id']) ? (int) $match['organization_id'] : null;
+
+        if ($percentage <= 0) {
+            return ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
+        }
+
+        $donations = Donation::query()
+            ->where('donation_formula_id', $formulaId)
+            ->where('status', Donation::STATUS_COMPLETED)
+            ->whereRaw('UPPER(currency) = ?', [SupportedCurrency::code()])
+            ->orderBy('id')
+            ->get();
+
+        // The most that may be refunded across all donations is the
+        // organization's still-unpaid balance. We spend this budget down as we
+        // refund, so the sum of refunds can never exceed what was actually
+        // collected-but-undelivered.
+        $unpaidBudget = $this->unpaidPortion($formulaId, $key);
+
+        $result = ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
+
+        foreach ($donations as $donation) {
+            if ($unpaidBudget <= self::EPSILON) {
+                $result['skipped']++;
+
+                continue;
+            }
+
+            $outcome = $this->refundDonationShare(
+                $donation,
+                $key,
+                $percentage,
+                $actorId,
+                $reason,
+                $unpaidBudget
+            );
+
+            $result[$outcome['status']]++;
+            $result['amount'] += $outcome['amount'];
+            $unpaidBudget = round($unpaidBudget - $outcome['amount'], 2);
+        }
+
+        $result['amount'] = round($result['amount'], 2);
+
+        return $result;
+    }
+
+    /**
+     * Refund one donation's share of a single organization.
+     *
+     * @param  float  $unpaidBudget  remaining unpaid allocation across all
+     *                               donations, passed in so the sum of refunds
+     *                               cannot exceed what was collected-but-undelivered
+     * @return array{status: refunded|skipped|failed, amount: float}
+     */
+    public function refundDonationShare(
+        Donation $donation,
+        string $organizationKey,
+        float $percentage,
+        int $actorId = 0,
+        string $reason = 'payout_blocked',
+        ?float $unpaidBudget = null
+    ): array {
+        // Idempotency: never refund a donation twice.
+        if ($donation->refund_reference !== null || $donation->isRefunded()) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        if (! $donation->isCompleted()) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        $share = round((float) $donation->amount * ($percentage / 100), 2);
+
+        if ($share <= self::EPSILON) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        // Never refund more of an organization's allocation than is still
+        // unpaid. When a budget is supplied (batch refund) it is the running
+        // remainder; otherwise fall back to the org's live unpaid balance. This
+        // is the single guard that keeps a refund from driving the ledger
+        // negative.
+        $unpaid = $unpaidBudget ?? $this->unpaidPortion($donation->donation_formula_id, $organizationKey);
+
+        if ($unpaid <= self::EPSILON) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        $refundAmount = round(min($share, $unpaid), 2);
+
+        $reference = $donation->refundableReference();
+        if (! $reference) {
+            Log::warning('Donation has no refundable gateway reference; skipping refund.', [
+                'donation_id' => $donation->id,
+                'payment_method' => $donation->payment_method,
+            ]);
+
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        try {
+            $provider = app(PaymentProviderRegistry::class)
+                ->forCode((string) $donation->payment_method);
+
+            $refund = $provider->refund($reference, $refundAmount, strtoupper((string) $donation->currency));
+        } catch (Throwable $e) {
+            // Ambiguous/failed provider call: leave the donation completed so a
+            // later run can retry; never mark refunded without confirmation.
+            Log::warning('Donation refund failed; will retry.', [
+                'donation_id' => $donation->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $this->recordLog($donation, $reason, $actorId, 0.0, 'failed', $e->getMessage());
+
+            return ['status' => 'failed', 'amount' => 0.0];
+        }
+
+        DB::transaction(function () use ($donation, $refund, $refundAmount) {
+            $donation->forceFill([
+                'status' => Donation::STATUS_REFUNDED,
+                'refunded_at' => now(),
+                'refund_reference' => $refund['reference'] ?: null,
+                'refund_amount' => $refundAmount,
+            ])->save();
+        });
+
+        $this->recordLog($donation, $reason, $actorId, $refundAmount, 'refunded', null);
+
+        // Append-only ledger: the refund is an explicit offsetting row and the
+        // original donation row is marked reversed (never edited away), so the
+        // admin transaction feed reconciles.
+        $this->ledger->recordRefund($donation, $refundAmount, $reason, $actorId);
+
+        return ['status' => 'refunded', 'amount' => $refundAmount];
+    }
+
+    /**
+     * Refund donations whose organization share is still unpaid after the
+     * admin-configured deadline (donations.refund_after_days).
+     *
+     * The clock is anchored per donation (completed_at, or created_at for
+     * legacy rows). Only the still-unpaid portion of each donation's org share
+     * is refunded, so this can never pay a donor money an organization already
+     * received. Refunded shares leave `completed`, so the allocation is no
+     * longer payable afterwards (the deadline refund consumes it).
+     *
+     * @return array{refunded:int, skipped:int, failed:int, amount:float}
+     */
+    public function sweepOverdueDonations(?int $days = null): array
+    {
+        $days = $days ?? (int) config('donations.refund_after_days');
+
+        if ($days <= 0 || ! config('donations.auto_refunds', true)) {
+            return ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
+        }
+
+        $cutoff = now()->subDays($days);
+
+        // Completed, USD, not already refunded, past the deadline. Grouped by
+        // (formula, org) below so each allocation spends one shared budget.
+        $overdue = Donation::query()
+            ->where('status', Donation::STATUS_COMPLETED)
+            ->whereRaw('UPPER(currency) = ?', [SupportedCurrency::code()])
+            ->whereNull('refund_reference')
+            ->where(function ($q) use ($cutoff) {
+                $q->where('completed_at', '<=', $cutoff)
+                    ->orWhere(fn ($q2) => $q2->whereNull('completed_at')
+                        ->where('created_at', '<=', $cutoff));
+            })
+            ->orderBy('id')
+            ->get();
+
+        $result = ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
+
+        // Budget is per (formula, org): the amount still unpaid for that
+        // allocation, spent down as its donations are refunded.
+        $budgets = [];
+
+        foreach ($overdue as $donation) {
+            $snapshot = $this->snapshotItems($donation);
+
+            foreach ($snapshot as $item) {
+                $key = $item['key'];
+                $percentage = (float) $item['percentage'];
+
+                if ($percentage <= 0) {
+                    continue;
+                }
+
+                $budgetKey = $donation->donation_formula_id.'|'.$key;
+                $budgets[$budgetKey] ??= $this->unpaidPortion((int) $donation->donation_formula_id, $key);
+
+                if ($budgets[$budgetKey] <= self::EPSILON) {
+                    continue;
+                }
+
+                $outcome = $this->refundDonationShare(
+                    $donation,
+                    $key,
+                    $percentage,
+                    0,
+                    'deadline_exceeded',
+                    $budgets[$budgetKey]
+                );
+
+                $result[$outcome['status']]++;
+                $result['amount'] += $outcome['amount'];
+                $budgets[$budgetKey] = round($budgets[$budgetKey] - $outcome['amount'], 2);
+
+                // A donation has one refund reference; once refunded, stop
+                // processing its remaining org shares.
+                if ($outcome['status'] === 'refunded') {
+                    break;
+                }
+            }
+        }
+
+        $result['amount'] = round($result['amount'], 2);
+
+        return $result;
+    }
+
+    /**
+     * The org allocation rows for a donation, from its frozen snapshot (falling
+     * back to the live formula for legacy rows without one).
+     *
+     * @return array<int, array{key: string, percentage: float}>
+     */
+    private function snapshotItems(Donation $donation): array
+    {
+        $metadata = $donation->metadata ?? [];
+        $snapshot = $metadata['formula_snapshot'] ?? null;
+
+        if (! is_array($snapshot) || $snapshot === []) {
+            $formula = DonationFormula::whereKey($donation->donation_formula_id)->first();
+            $snapshot = $formula?->formula ?? [];
+        }
+
+        return collect($snapshot)
+            ->filter(fn ($row) => is_array($row) && ! empty($row['organization']))
+            ->map(fn ($row) => [
+                'key' => OrganizationPayout::makeKey((string) $row['organization']),
+                'percentage' => (float) ($row['percentage'] ?? 0),
+            ])
+            ->unique('key')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * How much of an organization's allocation is still unpaid.
+     *
+     * owed(whole formula allocation) − on-balance payouts. A single donation's
+     * share is only a slice of that, so it is the ceiling for a batch refund.
+     */
+    private function unpaidPortion(int $formulaId, string $organizationKey): float
+    {
+        $owed = $this->payouts->allocationOwedFor($formulaId, $organizationKey);
+        $paid = $this->payouts->paidFor($formulaId, $organizationKey);
+
+        return round(max($owed - $paid, 0.0), 2);
+    }
+
+    private function recordLog(
+        Donation $donation,
+        string $reason,
+        int $actorId,
+        float $amount,
+        string $status,
+        ?string $error
+    ): void {
+        TransactionLog::record('donation.'.$status, [
+            'actor_id' => $actorId ?: null,
+            'actor_role' => $actorId ? 'Admin' : 'System',
+            'subject_type' => Donation::class,
+            'subject_id' => $donation->id,
+            'message' => $status === 'refunded'
+                ? sprintf('Refunded %.2f %s to %s', $amount, strtoupper((string) $donation->currency), $donation->donor_email)
+                : sprintf('Refund attempt failed for donation %s', $donation->uuid),
+            'after' => [
+                'status' => $status === 'refunded' ? Donation::STATUS_REFUNDED : $donation->status,
+                'refund_amount' => $amount,
+            ],
+            'meta' => [
+                'reason' => $reason,
+                'error' => $error,
+                'payment_method' => $donation->payment_method,
+            ],
+        ]);
+    }
+}

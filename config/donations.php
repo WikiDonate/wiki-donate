@@ -38,4 +38,33 @@ return [
     |
     */
     'currency' => env('DONATION_CURRENCY', 'USD'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Automatic donor refunds
+    |--------------------------------------------------------------------------
+    |
+    | When a payout to an organization is blocked (unverified / no receiving
+    | email / rail not enabled) or is reversed by the provider, the shares of
+    | the donors whose allocation can never be delivered are refunded
+    | automatically. Set to false to disable without a code change; refunds
+    | then require a manual follow-up.
+    |
+    */
+    'auto_refunds' => env('DONATION_AUTO_REFUNDS', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Deadline for automatic refunds (days)
+    |--------------------------------------------------------------------------
+    |
+    | A donation whose share of an organization is still unpaid this many days
+    | after it completed is refunded to the donor by the scheduled
+    | `donations:refund-overdue` sweep. Admin-set via env. A null/0 value
+    | disables deadline refunds (blocked/reversed payouts still refund).
+    |
+    */
+    'refund_after_days' => env('DONATION_REFUND_AFTER_DAYS') !== null
+        ? (int) env('DONATION_REFUND_AFTER_DAYS')
+        : null,
 ];

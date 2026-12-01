@@ -252,7 +252,8 @@
         "paymentStatus": "ادائیگی کی حیثیت",
         "distributionStatus": "تقسیم کی حیثیت",
         "distributed": "تقسیم کیا گیا۔",
-        "partiallyDistributed": "جزوی طور پر تقسیم"
+        "partiallyDistributed": "جزوی طور پر تقسیم",
+        "refunded": "رقم کی واپسی"
     },
     "article": {
         "loading": "آرٹیکل لوڈ ہو رہا ہے۔",
@@ -687,7 +688,8 @@
         "before": "اس سے پہلے",
         "after": "کے بعد",
         "copyFailed": "کلپ بورڈ پر کاپی نہیں کیا جا سکا۔",
-        "syncStatusesHint": "پے پال کے ساتھ ہر زیر التواء ادائیگی کو ملاپ کریں۔"
+        "syncStatusesHint": "پے پال کے ساتھ ہر زیر التواء ادائیگی کو ملاپ کریں۔",
+        "refund": "رقم کی واپسی"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org جملہ حقوق محفوظ ہیں۔"

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Donation;
 use App\Models\DonationFormula;
 use App\Models\OrganizationPayout;
+use App\Models\Transaction;
 use App\Rules\SupportedCurrency;
 use App\Services\Payout\OrganizationPayoutService;
 use Exception;
@@ -36,12 +37,12 @@ class TransactionController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            [$income, $expense] = $this->collectRows($request);
+            [$income, $expense, $refunds] = $this->collectRows($request);
             $type = $request->input('type');
             $direction = $this->sortDirection($request);
-            $rows = $this->mergeRows($income, $expense, $direction);
+            $rows = $this->mergeRows($income, $expense, $refunds, $direction);
 
-            if ($type === 'income' || $type === 'expense') {
+            if (in_array($type, ['income', 'expense', 'refund'], true)) {
                 $rows = $rows->filter(fn ($r) => $r['type'] === $type)->values();
             }
 
@@ -95,6 +96,16 @@ class TransactionController extends Controller
             // neither may reduce the payable figure or the net-in-hand.
             $totalPayouts = (float) $this->onBalancePayouts($request)->sum('amount');
 
+            // Refunds paid back to donors from the append-only ledger (USD-only,
+            // same window). Netting these is what makes the summary reconcile
+            // after a refund: the money left the platform, so it is not in hand.
+            $totalRefunds = (float) Transaction::query()
+                ->where('type', Transaction::TYPE_REFUND)
+                ->whereRaw('UPPER(currency) = ?', [SupportedCurrency::code()])
+                ->when($request->filled('from'), fn ($q) => $q->whereDate('occurred_at', '>=', $request->input('from')))
+                ->when($request->filled('to'), fn ($q) => $q->whereDate('occurred_at', '<=', $request->input('to')))
+                ->sum('amount');
+
             // Provider-reported transaction-cost totals for the same filter
             // window. Gross is `amount`; the organization received `net_amount`
             // after PayPal's actual (receiver-paid) fee. Pending rows have no
@@ -119,6 +130,8 @@ class TransactionController extends Controller
                 'data' => [
                     'totalIncome' => round($totalIncome, 2),
                     'totalPayouts' => round($totalPayouts, 2),
+                    // Donor refunds in this window (money back out).
+                    'totalRefunds' => round($totalRefunds, 2),
                     // Provider fee charged on payouts in this window.
                     'totalPayoutFees' => round((float) ($feeTotals->total_fee ?? 0), 2),
                     // What organizations actually received (gross - fee).
@@ -129,8 +142,8 @@ class TransactionController extends Controller
                     'remainingPayable' => round(max($totalOwed - $totalPayouts, 0), 2),
                     // Income kept after the actual (net) transfers plus the
                     // withheld fee stays with the platform, so net-in-hand is
-                    // still income - gross payouts (fee is not paid out).
-                    'netInHand' => round($totalIncome - $totalPayouts, 2),
+                    // still income - gross payouts - refunds.
+                    'netInHand' => round($totalIncome - $totalPayouts - $totalRefunds, 2),
                 ],
             ], Response::HTTP_OK);
         } catch (Exception $e) {
@@ -149,11 +162,11 @@ class TransactionController extends Controller
      */
     public function export(Request $request): StreamedResponse
     {
-        [$income, $expense] = $this->collectRows($request);
+        [$income, $expense, $refunds] = $this->collectRows($request);
         $type = $request->input('type');
-        $rows = $this->mergeRows($income, $expense, $this->sortDirection($request));
+        $rows = $this->mergeRows($income, $expense, $refunds, $this->sortDirection($request));
 
-        if ($type === 'income' || $type === 'expense') {
+        if (in_array($type, ['income', 'expense', 'refund'], true)) {
             $rows = $rows->filter(fn ($r) => $r['type'] === $type)->values();
         }
 
@@ -236,18 +249,26 @@ class TransactionController extends Controller
     }
 
     /**
-     * Collect filtered income and expense rows as plain arrays keyed by sort date.
+     * Collect filtered income, expense and refund rows as plain arrays.
      *
-     * @return array{0: Collection, 1: Collection}
+     * Income = completed donations; expense = on-balance payouts; refund =
+     * the append-only ledger's refund rows. Refunds are their own row type so a
+     * refunded donation appears as an explicit cash-out line instead of the
+     * income row silently vanishing when its status flips.
+     *
+     * @return array{0: Collection, 1: Collection, 2: Collection}
      */
     private function collectRows(Request $request): array
     {
         $org = trim((string) $request->input('org', ''));
 
-        // ---- Income rows: completed donations --------------------------------
+        // ---- Income rows: completed + refunded donations ---------------------
+        // Refunded donations stay in the feed (as income that then has an
+        // offsetting refund row) so the two sides reconcile instead of the
+        // income disappearing when the status flips.
         $methodFilter = trim((string) $request->input('method', ''));
         $income = (clone $this->applyDateFilter($request, Donation::query()))
-            ->where('status', 'completed')
+            ->whereIn('status', [Donation::STATUS_COMPLETED, Donation::STATUS_REFUNDED])
             ->with('formula.article:id,slug,title')
             ->get()
             ->filter(function (Donation $d) use ($org, $methodFilter) {
@@ -286,7 +307,21 @@ class TransactionController extends Controller
             ->map(fn ($payout) => $this->expenseRow($payout))
             ->values();
 
-        return [$income, $expense];
+        // ---- Refund rows: the append-only ledger's refund entries ------------
+        $refunds = Transaction::query()
+            ->where('type', Transaction::TYPE_REFUND)
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('occurred_at', '>=', $request->input('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('occurred_at', '<=', $request->input('to')))
+            ->when($request->filled('method'), fn ($q) => $q->whereIn('donation_id', Donation::query()
+                ->where('payment_method', $request->input('method'))
+                ->select('id')))
+            ->when($org !== '', fn ($q) => $q->where('organization_name', $org))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Transaction $t) => $this->refundRow($t))
+            ->values();
+
+        return [$income, $expense, $refunds];
     }
 
     private function incomeRow(Donation $d): array
@@ -313,6 +348,35 @@ class TransactionController extends Controller
             'article' => $article ? ['slug' => $article->slug, 'title' => $article->title] : null,
             'formula_id' => $formula?->id,
             'context' => $article ? 'Article: '.($article->title ?? $article->slug) : null,
+        ];
+    }
+
+    /**
+     * A single refund line from the append-only ledger: cash out to the donor,
+     * offsetting the original donation. The original income row stays in the
+     * feed, so the pair reconciles.
+     */
+    private function refundRow(Transaction $t): array
+    {
+        $donor = $t->donor_name ?: ($t->donor_email ?: 'Guest');
+
+        return [
+            'id' => 'refund-'.$t->id,
+            'type' => 'refund',
+            'date' => $t->occurred_at->format('d M, Y'),
+            'date_raw' => $t->occurred_at->toISOString(),
+            'sort_date' => $t->occurred_at->timestamp,
+            'description' => 'Refund to '.$donor,
+            'donor_name' => $t->donor_name,
+            'donor_email' => $t->donor_email,
+            'amount' => (float) $t->amount,
+            'currency' => $t->currency,
+            'method' => $t->donation?->payment_method,
+            'status' => $t->status,
+            'reason' => $t->reason,
+            'refund_reference' => $t->donation?->refund_reference,
+            'formula_id' => $t->donation_formula_id,
+            'context' => $t->reason ? 'Reason: '.$t->reason : null,
         ];
     }
 
@@ -349,12 +413,14 @@ class TransactionController extends Controller
     /**
      * @param  Collection<int, array>  $income
      * @param  Collection<int, array>  $expense
+     * @param  Collection<int, array>  $refunds
      * @return Collection<int, array>
      */
-    private function mergeRows(Collection $income, Collection $expense, string $direction): Collection
+    private function mergeRows(Collection $income, Collection $expense, Collection $refunds, string $direction): Collection
     {
         return $income
             ->concat($expense)
+            ->concat($refunds)
             ->sort(function ($a, $b) use ($direction) {
                 if ($a['sort_date'] === $b['sort_date']) {
                     return $direction === 'desc'

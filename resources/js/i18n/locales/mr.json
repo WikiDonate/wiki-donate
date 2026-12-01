@@ -252,7 +252,8 @@
         "paymentStatus": "देयक स्थिती",
         "distributionStatus": "वितरण स्थिती",
         "distributed": "वितरित केले",
-        "partiallyDistributed": "अंशतः वितरित"
+        "partiallyDistributed": "अंशतः वितरित",
+        "refunded": "परतावा दिला"
     },
     "article": {
         "loading": "लेख लोड करत आहे",
@@ -687,7 +688,8 @@
         "before": "आधी",
         "after": "नंतर",
         "copyFailed": "क्लिपबोर्डवर कॉपी करू शकलो नाही.",
-        "syncStatusesHint": "प्रत्येक प्रलंबित पेआउट PayPal सह समेट करा"
+        "syncStatusesHint": "प्रत्येक प्रलंबित पेआउट PayPal सह समेट करा",
+        "refund": "परतावा"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. सर्व हक्क राखीव."

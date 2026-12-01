@@ -252,7 +252,8 @@
         "paymentStatus": "Κατάσταση πληρωμής",
         "distributionStatus": "Κατάσταση διανομής",
         "distributed": "Διανεμήθηκε",
-        "partiallyDistributed": "Μερικώς κατανεμημένο"
+        "partiallyDistributed": "Μερικώς κατανεμημένο",
+        "refunded": "Επιστροφή χρημάτων"
     },
     "article": {
         "loading": "Φόρτωση άρθρου",
@@ -687,7 +688,8 @@
         "before": "Πριν",
         "after": "Μετά",
         "copyFailed": "Δεν ήταν δυνατή η αντιγραφή στο πρόχειρο.",
-        "syncStatusesHint": "Συμφιλιώστε κάθε εκκρεμή πληρωμή με το PayPal"
+        "syncStatusesHint": "Συμφιλιώστε κάθε εκκρεμή πληρωμή με το PayPal",
+        "refund": "Επιστροφή χρημάτων"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Με την επιφύλαξη παντός δικαιώματος."

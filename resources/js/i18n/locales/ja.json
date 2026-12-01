@@ -252,7 +252,8 @@
         "paymentStatus": "支払い状況",
         "distributionStatus": "配布状況",
         "distributed": "分散型",
-        "partiallyDistributed": "一部配布中"
+        "partiallyDistributed": "一部配布中",
+        "refunded": "返金されました"
     },
     "article": {
         "loading": "記事を読み込んでいます",
@@ -687,7 +688,8 @@
         "before": "以前",
         "after": "後",
         "copyFailed": "クリップボードにコピーできませんでした。",
-        "syncStatusesHint": "PayPal で保留中の支払いをすべて調整します"
+        "syncStatusesHint": "PayPal で保留中の支払いをすべて調整します",
+        "refund": "返金"
     },
     "footer": {
         "copyright": "© {year} ウィキドネーション.org。無断転載を禁じます。"

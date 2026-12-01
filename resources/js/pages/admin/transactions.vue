@@ -58,6 +58,7 @@
                         <option value="">{{ t('admin.allTypes') }}</option>
                         <option value="income">{{ t('admin.income') }}</option>
                         <option value="expense">{{ t('admin.expense') }}</option>
+                        <option value="refund">{{ t('admin.refund') }}</option>
                     </select>
                     <select
                         v-model="filterMethod"
@@ -127,10 +128,8 @@
                         </template>
                         <template #cell-type="{ row }">
                             <AdminBadge
-                                :variant="row.type === 'income' ? 'success' : 'danger'"
-                                :text="
-                                    row.type === 'income' ? t('admin.income') : t('admin.expense')
-                                "
+                                :variant="rowTypeVariant(row.type)"
+                                :text="rowTypeLabel(row.type)"
                             />
                         </template>
                         <template #cell-amount="{ row }">
@@ -171,7 +170,7 @@
                             <span v-else class="text-xs text-gray-300">—</span>
                         </template>
                         <template #cell-method="{ row }">
-                            <span v-if="row.type === 'income'" class="text-xs">{{
+                            <span v-if="row.type !== 'expense'" class="text-xs">{{
                                 methodLabel(row.method)
                             }}</span>
                             <template v-else>
@@ -270,6 +269,17 @@
         { key: 'status', label: t('admin.status') },
         { key: 'context', label: t('admin.context') },
     ]
+
+    const rowTypeVariant = (type) => {
+        if (type === 'income') return 'success'
+        if (type === 'refund') return 'amber'
+        return 'danger'
+    }
+    const rowTypeLabel = (type) => {
+        if (type === 'income') return t('admin.income')
+        if (type === 'refund') return t('admin.refund')
+        return t('admin.expense')
+    }
 
     function formatAmount(value) {
         const n = Number(value ?? 0)

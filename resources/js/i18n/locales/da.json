@@ -252,7 +252,8 @@
         "paymentStatus": "Betalingsstatus",
         "distributionStatus": "Distributionsstatus",
         "distributed": "Distribueret",
-        "partiallyDistributed": "Delvist fordelt"
+        "partiallyDistributed": "Delvist fordelt",
+        "refunded": "Refunderet"
     },
     "article": {
         "loading": "Indlæser artikel",
@@ -687,7 +688,8 @@
         "before": "før",
         "after": "Efter",
         "copyFailed": "Kunne ikke kopiere til udklipsholderen.",
-        "syncStatusesHint": "Afstem hver afventende udbetaling med PayPal"
+        "syncStatusesHint": "Afstem hver afventende udbetaling med PayPal",
+        "refund": "Tilbagebetale"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Alle rettigheder forbeholdes."

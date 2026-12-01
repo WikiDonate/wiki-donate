@@ -252,7 +252,8 @@
         "paymentStatus": "Starea plății",
         "distributionStatus": "Starea distribuției",
         "distributed": "Distribuit",
-        "partiallyDistributed": "Distribuit parțial"
+        "partiallyDistributed": "Distribuit parțial",
+        "refunded": "Rambursat"
     },
     "article": {
         "loading": "Se încarcă articolul",
@@ -687,7 +688,8 @@
         "before": "Înainte",
         "after": "După",
         "copyFailed": "Nu s-a putut copia în clipboard.",
-        "syncStatusesHint": "Reconciliați fiecare plată în așteptare cu PayPal"
+        "syncStatusesHint": "Reconciliați fiecare plată în așteptare cu PayPal",
+        "refund": "Restituire"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Toate drepturile rezervate."

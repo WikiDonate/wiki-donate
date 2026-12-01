@@ -252,7 +252,8 @@
         "paymentStatus": "చెల్లింపు స్థితి",
         "distributionStatus": "పంపిణీ స్థితి",
         "distributed": "పంపిణీ చేయబడింది",
-        "partiallyDistributed": "పాక్షికంగా పంపిణీ చేయబడింది"
+        "partiallyDistributed": "పాక్షికంగా పంపిణీ చేయబడింది",
+        "refunded": "వాపసు ఇచ్చారు"
     },
     "article": {
         "loading": "కథనం లోడ్ అవుతోంది",
@@ -687,7 +688,8 @@
         "before": "ముందు",
         "after": "తర్వాత",
         "copyFailed": "క్లిప్‌బోర్డ్‌కి కాపీ చేయడం సాధ్యపడలేదు.",
-        "syncStatusesHint": "పేపాల్‌తో పెండింగ్‌లో ఉన్న ప్రతి చెల్లింపును పునరుద్దరించండి"
+        "syncStatusesHint": "పేపాల్‌తో పెండింగ్‌లో ఉన్న ప్రతి చెల్లింపును పునరుద్దరించండి",
+        "refund": "వాపసు"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. అన్ని హక్కులు ప్రత్యేకించబడ్డాయి."
