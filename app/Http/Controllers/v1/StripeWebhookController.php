@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Donation;
 use App\Models\PaymentWebhookEvent;
 use App\Models\TransactionLog;
+use App\Services\Ledger\LedgerService;
 use App\Services\Payment\PaymentCredentials;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -207,6 +208,7 @@ class StripeWebhookController extends Controller
                 'amount' => $amount,
                 'currency' => $currency,
                 'status' => 'completed',
+                'completed_at' => now(),
                 'metadata' => [
                     'session_id' => $session->id,
                     'payment_intent_id' => $paymentIntentId,
@@ -226,6 +228,7 @@ class StripeWebhookController extends Controller
             // never overwrite the snapshot frozen at the original completion.
             $donation->update([
                 'status' => 'completed',
+                'completed_at' => $donation->completed_at ?? now(),
                 'metadata' => array_merge($donation->metadata ?? [], [
                     'payment_intent_id' => $paymentIntentId,
                     'payment_status' => $session->payment_status ?? null,
@@ -255,6 +258,8 @@ class StripeWebhookController extends Controller
             ],
             'meta' => ['payment_method' => 'stripe'],
         ]);
+
+        app(LedgerService::class)->recordDonation($donation);
 
         Log::info('Donation recorded from checkout session', [
             'donation_id' => $donation->id,

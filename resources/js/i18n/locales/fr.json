@@ -252,7 +252,8 @@
         "paymentStatus": "Statut de paiement",
         "distributionStatus": "Statut de distribution",
         "distributed": "Distribué",
-        "partiallyDistributed": "Partiellement distribué"
+        "partiallyDistributed": "Partiellement distribué",
+        "refunded": "Remboursé"
     },
     "article": {
         "loading": "Chargement de l'article",
@@ -687,7 +688,8 @@
         "before": "Avant",
         "after": "Après",
         "copyFailed": "Impossible de copier dans le presse-papiers.",
-        "syncStatusesHint": "Rapprochez chaque paiement en attente avec PayPal"
+        "syncStatusesHint": "Rapprochez chaque paiement en attente avec PayPal",
+        "refund": "Remboursement"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Tous droits réservés."

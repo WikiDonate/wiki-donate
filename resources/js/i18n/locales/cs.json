@@ -252,7 +252,8 @@
         "paymentStatus": "Stav platby",
         "distributionStatus": "Stav distribuce",
         "distributed": "Distribuováno",
-        "partiallyDistributed": "Částečně distribuováno"
+        "partiallyDistributed": "Částečně distribuováno",
+        "refunded": "Vráceno"
     },
     "article": {
         "loading": "Načítání článku",
@@ -687,7 +688,8 @@
         "before": "Předtím",
         "after": "Po",
         "copyFailed": "Nelze zkopírovat do schránky.",
-        "syncStatusesHint": "Srovnejte každou čekající platbu s PayPal"
+        "syncStatusesHint": "Srovnejte každou čekající platbu s PayPal",
+        "refund": "Vrácení peněz"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Všechna práva vyhrazena."

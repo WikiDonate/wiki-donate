@@ -252,7 +252,8 @@
         "paymentStatus": "حالة الدفع",
         "distributionStatus": "حالة التوزيع",
         "distributed": "وزعت",
-        "partiallyDistributed": "موزعة جزئيا"
+        "partiallyDistributed": "موزعة جزئيا",
+        "refunded": "ردها"
     },
     "article": {
         "loading": "جارٍ تحميل المقالة",
@@ -687,7 +688,8 @@
         "before": "قبل",
         "after": "بعد",
         "copyFailed": "تعذر النسخ إلى الحافظة.",
-        "syncStatusesHint": "قم بتسوية كل العوائد المعلقة مع PayPal"
+        "syncStatusesHint": "قم بتسوية كل العوائد المعلقة مع PayPal",
+        "refund": "استرداد"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. جميع الحقوق محفوظة."

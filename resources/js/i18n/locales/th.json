@@ -252,7 +252,8 @@
         "paymentStatus": "สถานะการชำระเงิน",
         "distributionStatus": "สถานะการจัดจำหน่าย",
         "distributed": "กระจาย",
-        "partiallyDistributed": "แจกเป็นบางส่วน"
+        "partiallyDistributed": "แจกเป็นบางส่วน",
+        "refunded": "คืนเงินแล้ว"
     },
     "article": {
         "loading": "กำลังโหลดบทความ",
@@ -687,7 +688,8 @@
         "before": "ก่อน",
         "after": "หลังจากนั้น",
         "copyFailed": "ไม่สามารถคัดลอกไปยังคลิปบอร์ดได้",
-        "syncStatusesHint": "ปรับยอดการจ่ายเงินที่รอดำเนินการทั้งหมดด้วย PayPal"
+        "syncStatusesHint": "ปรับยอดการจ่ายเงินที่รอดำเนินการทั้งหมดด้วย PayPal",
+        "refund": "คืนเงิน"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org สงวนลิขสิทธิ์."

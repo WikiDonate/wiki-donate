@@ -252,7 +252,8 @@
         "paymentStatus": "Hali ya malipo",
         "distributionStatus": "Hali ya usambazaji",
         "distributed": "Imesambazwa",
-        "partiallyDistributed": "Imesambazwa kwa kiasi"
+        "partiallyDistributed": "Imesambazwa kwa kiasi",
+        "refunded": "Imerejeshwa"
     },
     "article": {
         "loading": "Inapakia Kifungu",
@@ -687,7 +688,8 @@
         "before": "Kabla",
         "after": "Baada ya",
         "copyFailed": "Haikuweza kunakili kwenye ubao wa kunakili.",
-        "syncStatusesHint": "Sawazisha kila malipo yanayosubiri na PayPal"
+        "syncStatusesHint": "Sawazisha kila malipo yanayosubiri na PayPal",
+        "refund": "Rejesha pesa"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Haki zote zimehifadhiwa."

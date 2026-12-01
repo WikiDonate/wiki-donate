@@ -252,7 +252,8 @@
         "paymentStatus": "Betalningsstatus",
         "distributionStatus": "Distributionsstatus",
         "distributed": "Utdelat",
-        "partiallyDistributed": "Delvis distribuerad"
+        "partiallyDistributed": "Delvis distribuerad",
+        "refunded": "Återbetalas"
     },
     "article": {
         "loading": "Laddar artikel",
@@ -687,7 +688,8 @@
         "before": "Förut",
         "after": "Efter",
         "copyFailed": "Kunde inte kopiera till urklipp.",
-        "syncStatusesHint": "Stäm av alla väntande utbetalningar med PayPal"
+        "syncStatusesHint": "Stäm av alla väntande utbetalningar med PayPal",
+        "refund": "Återbetalning"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Alla rättigheter reserverade."

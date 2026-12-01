@@ -252,7 +252,8 @@
         "paymentStatus": "ငွေပေးချေမှုအခြေအနေ",
         "distributionStatus": "ဖြန့်ဖြူးမှုအခြေအနေ",
         "distributed": "ဖြန့်ဝေခဲ့သည်။",
-        "partiallyDistributed": "တစ်စိတ်တစ်ပိုင်း ဖြန့်ဝေသည်။"
+        "partiallyDistributed": "တစ်စိတ်တစ်ပိုင်း ဖြန့်ဝေသည်။",
+        "refunded": "ပြန်အမ်းသည်။"
     },
     "article": {
         "loading": "ဆောင်းပါးကို တင်နေသည်။",
@@ -687,7 +688,8 @@
         "before": "မီ",
         "after": "ပြီးနောက်",
         "copyFailed": "ကလစ်ဘုတ်သို့ ကူးယူ၍မရပါ။",
-        "syncStatusesHint": "ဆိုင်းငံ့ပေးချေမှုတိုင်းကို PayPal ဖြင့် ပြန်လည်ညှိနှိုင်းပါ။"
+        "syncStatusesHint": "ဆိုင်းငံ့ပေးချေမှုတိုင်းကို PayPal ဖြင့် ပြန်လည်ညှိနှိုင်းပါ။",
+        "refund": "ပြန်အမ်းငွေ"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org မူပိုင်ခွင့်ကိုလက်ဝယ်ထားသည်။"

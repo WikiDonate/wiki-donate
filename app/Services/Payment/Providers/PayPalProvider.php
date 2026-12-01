@@ -166,6 +166,25 @@ class PayPalProvider implements PaymentProvider
     }
 
     /**
+     * Refund a captured payment (full or partial).
+     *
+     * @return array{reference: string, status: ?string, amount: float, raw: array}
+     */
+    public function refund(string $reference, ?float $amount = null, string $currency = 'USD'): array
+    {
+        $refund = $this->client->refundCapture($reference, $amount, $currency);
+
+        $refunded = (float) ($refund['amount']['value'] ?? $amount ?? 0);
+
+        return [
+            'reference' => (string) ($refund['id'] ?? ''),
+            'status' => $refund['status'] ?? null,
+            'amount' => $refunded,
+            'raw' => $refund,
+        ];
+    }
+
+    /**
      * Pull the donor approval link out of the order's HAL links.
      *
      * @param  array<string, mixed>  $order

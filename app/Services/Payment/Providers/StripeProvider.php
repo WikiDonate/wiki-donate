@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Stripe\Checkout\Session;
 use Stripe\Exception\ApiErrorException;
 use Stripe\Exception\SignatureVerificationException;
+use Stripe\Refund;
 use Stripe\Stripe;
 use Stripe\Webhook;
 
@@ -242,6 +243,36 @@ class StripeProvider implements PaymentProvider
     public function payout(array $items, string $senderBatchId, string $emailSubject = '', string $emailMessage = ''): array
     {
         throw PaymentProviderException::unsupported($this->code(), 'payouts');
+    }
+
+    /**
+     * Refund a captured payment (full or partial).
+     *
+     * `$reference` is the Stripe payment-intent id (donation metadata
+     * `payment_intent_id`). Amounts are converted to cents; a null amount is a
+     * full refund.
+     *
+     * @return array{reference: string, status: ?string, amount: float, raw: array}
+     *
+     * @throws PaymentProviderException
+     */
+    public function refund(string $reference, ?float $amount = null, string $currency = 'USD'): array
+    {
+        $this->applyApiKey();
+
+        $params = ['payment_intent' => $reference];
+        if ($amount !== null) {
+            $params['amount'] = (int) round($amount * 100);
+        }
+
+        $refund = $this->gatewayCall(fn () => Refund::create($params));
+
+        return [
+            'reference' => (string) ($refund->id ?? ''),
+            'status' => $refund->status ?? null,
+            'amount' => (int) ($refund->amount ?? 0) / 100,
+            'raw' => $refund->toArray(),
+        ];
     }
 
     /**

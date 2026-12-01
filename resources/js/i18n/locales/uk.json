@@ -252,7 +252,8 @@
         "paymentStatus": "Статус платежу",
         "distributionStatus": "Статус розповсюдження",
         "distributed": "Розповсюджується",
-        "partiallyDistributed": "Частково поширюється"
+        "partiallyDistributed": "Частково поширюється",
+        "refunded": "Повернено"
     },
     "article": {
         "loading": "Завантаження статті",
@@ -687,7 +688,8 @@
         "before": "Раніше",
         "after": "Після",
         "copyFailed": "Не вдалося скопіювати в буфер обміну.",
-        "syncStatusesHint": "Звіряйте кожну незавершену виплату з PayPal"
+        "syncStatusesHint": "Звіряйте кожну незавершену виплату з PayPal",
+        "refund": "Повернення коштів"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Всі права захищені."

@@ -252,7 +252,8 @@
         "paymentStatus": "결제 상태",
         "distributionStatus": "유통현황",
         "distributed": "분산",
-        "partiallyDistributed": "부분적으로 배포됨"
+        "partiallyDistributed": "부분적으로 배포됨",
+        "refunded": "환불됨"
     },
     "article": {
         "loading": "기사 로드 중",
@@ -687,7 +688,8 @@
         "before": "이전",
         "after": "이후",
         "copyFailed": "클립보드에 복사할 수 없습니다.",
-        "syncStatusesHint": "PayPal을 통해 보류 중인 모든 지불금을 조정합니다."
+        "syncStatusesHint": "PayPal을 통해 보류 중인 모든 지불금을 조정합니다.",
+        "refund": "환불하다"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. 모든 권리 보유."

@@ -10,8 +10,10 @@ use App\Models\OrganizationPayout;
 use App\Models\PaymentMethod;
 use App\Models\TransactionLog;
 use App\Rules\SupportedCurrency;
+use App\Services\Ledger\LedgerService;
 use App\Services\Payment\PaymentProviderRegistry;
 use App\Services\Payment\PayPalClient;
+use App\Services\Payment\RefundService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -382,10 +384,23 @@ class OrganizationPayoutService
             : null;
 
         // Payout guard: destination must be a verified org with a PayPal
-        // receiving email. Blocks the payout and logs the attempt.
+        // receiving email. Blocks the payout and logs the attempt. When the
+        // guard blocks, the money collected for this organization can never be
+        // delivered, so the affected donors' shares are refunded automatically.
         if ($probeMatch) {
-            app(OrganizationPayoutDestinationService::class)
-                ->guardPayoutDestination($probeMatch['organization_id'] ?? null, $orgName, $actorId, $paymentMethod);
+            try {
+                app(OrganizationPayoutDestinationService::class)
+                    ->guardPayoutDestination($probeMatch['organization_id'] ?? null, $orgName, $actorId, $paymentMethod);
+            } catch (Throwable $e) {
+                $this->refundBlockedAllocation(
+                    (int) $data['donation_formula_id'],
+                    $key,
+                    $actorId,
+                    'payout_blocked'
+                );
+
+                throw $e;
+            }
         }
 
         $payout = DB::transaction(function () use ($data, $actorId, $paymentMethod) {
@@ -477,7 +492,37 @@ class OrganizationPayoutService
             $this->recordLog($payout->refresh(), $amount, $type, $actorId);
         }
 
+        // Append-only ledger: money out to the organization. Idempotent per row.
+        app(LedgerService::class)->recordPayout($payout->refresh());
+
         return $payout->refresh();
+    }
+
+    /**
+     * Refund the donors whose share of an organization can never be delivered.
+     *
+     * Called when a payout is blocked (guard rejection) or reversed. Delegated
+     * to RefundService so the money math stays in one place; failures here must
+     * never mask the original payout outcome, so anything thrown is logged and
+     * swallowed.
+     */
+    private function refundBlockedAllocation(int $formulaId, string $organizationKey, int $actorId, string $reason): void
+    {
+        if (! config('donations.auto_refunds', true)) {
+            return;
+        }
+
+        try {
+            app(RefundService::class)
+                ->refundBlockedAllocation($formulaId, $organizationKey, $actorId, $reason);
+        } catch (Throwable $e) {
+            Log::warning('Refund of blocked allocation failed.', [
+                'formula_id' => $formulaId,
+                'organization_key' => $organizationKey,
+                'reason' => $reason,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -1037,6 +1082,21 @@ class OrganizationPayoutService
             ],
         ]);
 
+        // Append-only ledger: mark the payout reversed (offsetting IN row) so
+        // the transactions feed shows the money came back.
+        app(LedgerService::class)->reversePayout($payout, 'payout_reversed', 0);
+
+        // A reversal returns the money to the platform: the allocation is once
+        // again undeliverable through this rail, so the affected donors' shares
+        // are refunded. The balance was just re-opened, so the refund guard sees
+        // exactly the reversed amount as still-unpaid.
+        $this->refundBlockedAllocation(
+            (int) $payout->donation_formula_id,
+            (string) $payout->organization_key,
+            0,
+            'payout_reversed'
+        );
+
         return true;
     }
 
@@ -1192,6 +1252,41 @@ class OrganizationPayoutService
             'balance' => round($owed - $paid, 2),
             'currency' => SupportedCurrency::code(),
         ];
+    }
+
+    /**
+     * Amount owed for one (formula, organization key) allocation.
+     *
+     * Public read-only accessor used by the refund flow to decide how much of
+     * an allocation is still refundable. Derived from the same snapshot basis
+     * as everything else, so it can never drift from the balance math.
+     */
+    public function allocationOwedFor(int $formulaId, string $organizationKey): float
+    {
+        $key = OrganizationPayout::makeKey($organizationKey);
+        $basis = $this->allocationBasis([$formulaId]);
+
+        return round((float) ($basis[$formulaId]['owed'][$key] ?? 0.0), 2);
+    }
+
+    /**
+     * Amount already reserved/paid (on-balance, not reversed) for one
+     * (formula, organization key) allocation.
+     *
+     * Matches by registry id OR name key so a rename cannot detach the paid
+     * total from the allocation (mirrors owedFor()).
+     */
+    public function paidFor(int $formulaId, string $organizationKey): float
+    {
+        $key = OrganizationPayout::makeKey($organizationKey);
+
+        $query = OrganizationPayout::query()
+            ->where('donation_formula_id', $formulaId)
+            ->whereIn('status', OrganizationPayout::ON_BALANCE_STATUSES)
+            ->whereNull('reversed_at')
+            ->where('organization_key', $key);
+
+        return round((float) $query->sum('amount'), 2);
     }
 
     /**

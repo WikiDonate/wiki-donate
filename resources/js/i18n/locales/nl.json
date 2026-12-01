@@ -252,7 +252,8 @@
         "paymentStatus": "Betalingsstatus",
         "distributionStatus": "Distributiestatus",
         "distributed": "Gedistribueerd",
-        "partiallyDistributed": "Gedeeltelijk verdeeld"
+        "partiallyDistributed": "Gedeeltelijk verdeeld",
+        "refunded": "Terugbetaald"
     },
     "article": {
         "loading": "Artikel laden",
@@ -687,7 +688,8 @@
         "before": "Voor",
         "after": "Na",
         "copyFailed": "Kan niet naar het klembord kopiëren.",
-        "syncStatusesHint": "Stem elke openstaande uitbetaling af met PayPal"
+        "syncStatusesHint": "Stem elke openstaande uitbetaling af met PayPal",
+        "refund": "Terugbetaling"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Alle rechten voorbehouden."

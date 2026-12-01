@@ -230,6 +230,50 @@ class PayPalClient
     }
 
     /**
+     * Refund a captured payment (fully or partially).
+     *
+     * Targets the capture id stored in the donation metadata. PayPal answers
+     * `COMPLETED` for a full refund and `PENDING`/`COMPLETED` for a partial;
+     * an already-refunded capture is rejected with CAPTURE_FULLY_REFUNDED,
+     * which the caller treats as an idempotent no-op.
+     *
+     * @param  float|null  $amount  partial refund; null = full refund
+     *
+     * @throws RequestException
+     */
+    public function refundCapture(string $captureId, ?float $amount = null, string $currency = 'USD'): array
+    {
+        $token = $this->getAccessToken();
+
+        $payload = [];
+        if ($amount !== null) {
+            $payload['amount'] = [
+                'value' => number_format((float) $amount, 2, '.', ''),
+                'currency_code' => strtoupper($currency),
+            ];
+        }
+
+        $response = Http::withToken($token)
+            ->withHeaders([
+                'Content-Type' => 'application/json',
+                'PayPal-Request-Id' => 'refund_'.$captureId.'_'.number_format((float) ($amount ?? 0), 2, '.', ''),
+            ])
+            ->post("{$this->baseUrl}/v2/payments/captures/{$captureId}/refund", $payload);
+
+        $response->throw();
+
+        $result = $response->json();
+
+        Log::info('PayPal capture refunded', [
+            'capture_id' => $captureId,
+            'refund_id' => $result['id'] ?? null,
+            'status' => $result['status'] ?? null,
+        ]);
+
+        return $result;
+    }
+
+    /**
      * Create a batch payout — a real money transfer from the merchant
      * PayPal balance to each recipient's email via the Payouts API.
      *

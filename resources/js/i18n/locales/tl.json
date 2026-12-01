@@ -252,7 +252,8 @@
         "paymentStatus": "Katayuan ng pagbabayad",
         "distributionStatus": "Katayuan ng pamamahagi",
         "distributed": "Naipamahagi",
-        "partiallyDistributed": "Bahagyang ibinahagi"
+        "partiallyDistributed": "Bahagyang ibinahagi",
+        "refunded": "Na-refund"
     },
     "article": {
         "loading": "Naglo-load ng Artikulo",
@@ -687,7 +688,8 @@
         "before": "dati",
         "after": "Pagkatapos",
         "copyFailed": "Hindi makopya sa clipboard.",
-        "syncStatusesHint": "Ipagkasundo ang bawat nakabinbing payout sa PayPal"
+        "syncStatusesHint": "Ipagkasundo ang bawat nakabinbing payout sa PayPal",
+        "refund": "Refund"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org. Lahat ng karapatan ay nakalaan."

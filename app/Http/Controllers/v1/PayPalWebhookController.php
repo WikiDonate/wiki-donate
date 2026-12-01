@@ -10,6 +10,7 @@ use App\Models\PaymentPendingOrder;
 use App\Models\PaymentWebhookEvent;
 use App\Models\TransactionLog;
 use App\Rules\SupportedCurrency;
+use App\Services\Ledger\LedgerService;
 use App\Services\Payment\PaymentCheckoutService;
 use App\Services\Payment\PayPalClient;
 use App\Services\Payout\OrganizationPayoutService;
@@ -623,6 +624,7 @@ class PayPalWebhookController extends Controller
             'amount' => $captureData['amount'] ?? 0,
             'currency' => $recordedCurrency,
             'status' => 'completed',
+            'completed_at' => now(),
             'metadata' => [
                 'payment_id' => $captureData['payment_id'] ?? null,
                 'source' => 'paypal_webhook',
@@ -659,6 +661,8 @@ class PayPalWebhookController extends Controller
             ],
             'meta' => ['payment_method' => 'paypal'],
         ]);
+
+        app(LedgerService::class)->recordDonation($donation);
 
         Log::info('PayPal donation recorded via webhook', [
             'order_id' => $orderId,

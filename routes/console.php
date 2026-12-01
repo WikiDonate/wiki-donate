@@ -19,3 +19,6 @@ Schedule::command('payouts:sync --recheck-paid')->daily()->withoutOverlapping();
 // Trim the payment webhook log. Failed deliveries are kept: they are the
 // evidence trail for a payment that never settled.
 Schedule::command('webhooks:prune --days=90')->daily()->withoutOverlapping();
+// Refund donations whose organization share is still unpaid after the
+// admin-configured deadline (DONATION_REFUND_AFTER_DAYS). No-op when unset.
+Schedule::command('donations:refund-overdue')->daily()->withoutOverlapping();

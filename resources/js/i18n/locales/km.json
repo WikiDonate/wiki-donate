@@ -252,7 +252,8 @@
         "paymentStatus": "ស្ថានភាពការទូទាត់",
         "distributionStatus": "ស្ថានភាពចែកចាយ",
         "distributed": "ចែកចាយ",
-        "partiallyDistributed": "ចែកចាយដោយផ្នែក"
+        "partiallyDistributed": "ចែកចាយដោយផ្នែក",
+        "refunded": "សងប្រាក់វិញ។"
     },
     "article": {
         "loading": "កំពុងផ្ទុកអត្ថបទ",
@@ -687,7 +688,8 @@
         "before": "ពីមុន",
         "after": "បន្ទាប់ពី",
         "copyFailed": "មិនអាចចម្លងទៅក្ដារតម្បៀតខ្ទាស់បានទេ។",
-        "syncStatusesHint": "ផ្សះផ្សារាល់ការទូទាត់ដែលមិនទាន់សម្រេចជាមួយ PayPal"
+        "syncStatusesHint": "ផ្សះផ្សារាល់ការទូទាត់ដែលមិនទាន់សម្រេចជាមួយ PayPal",
+        "refund": "សងប្រាក់វិញ។"
     },
     "footer": {
         "copyright": "© {year} Wikidonate.org ។ រក្សាសិទ្ធិគ្រប់យ៉ាង។"

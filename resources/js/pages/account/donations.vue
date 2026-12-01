@@ -29,6 +29,7 @@
                         <option value="completed">{{ t('report.completed') }}</option>
                         <option value="pending">{{ t('report.pending') }}</option>
                         <option value="failed">{{ t('report.failed') }}</option>
+                        <option value="refunded">{{ t('report.refunded') }}</option>
                         <option value="expired">{{ t('report.expired') }}</option>
                     </select>
                     <div class="flex flex-col sm:flex-row gap-3">
@@ -246,6 +247,7 @@
         completed: 'success',
         succeeded: 'success',
         pending: 'warning',
+        refunded: 'amber',
     }
 
     const statusVariant = (status) => statusVariants[status] || 'danger'

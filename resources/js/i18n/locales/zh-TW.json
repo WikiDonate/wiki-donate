@@ -252,7 +252,8 @@
         "paymentStatus": "付款狀態",
         "distributionStatus": "分佈狀況",
         "distributed": "分散式",
-        "partiallyDistributed": "部分分佈"
+        "partiallyDistributed": "部分分佈",
+        "refunded": "已退款"
     },
     "article": {
         "loading": "載入文章",
@@ -687,7 +688,8 @@
         "before": "之前",
         "after": "之後",
         "copyFailed": "無法複製到剪貼簿。",
-        "syncStatusesHint": "與 PayPal 核對每筆待付款"
+        "syncStatusesHint": "與 PayPal 核對每筆待付款",
+        "refund": "退款"
     },
     "footer": {
         "copyright": "©{year} 維基捐贈.org。版權所有。"
