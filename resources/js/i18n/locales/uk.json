@@ -253,7 +253,9 @@
         "distributionStatus": "Статус розповсюдження",
         "distributed": "Розповсюджується",
         "partiallyDistributed": "Частково поширюється",
-        "refunded": "Повернено"
+        "refunded": "Повернено",
+        "partiallyRefunded": "Частково відшкодовано",
+        "refundedAmount": "Повернено {amount}"
     },
     "article": {
         "loading": "Завантаження статті",

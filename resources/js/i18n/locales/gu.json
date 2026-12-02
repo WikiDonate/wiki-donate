@@ -253,7 +253,9 @@
         "distributionStatus": "વિતરણ સ્થિતિ",
         "distributed": "વિતરિત",
         "partiallyDistributed": "આંશિક રીતે વિતરિત",
-        "refunded": "રિફંડ"
+        "refunded": "રિફંડ",
+        "partiallyRefunded": "આંશિક રિફંડ",
+        "refundedAmount": "રિફંડ {amount}"
     },
     "article": {
         "loading": "લેખ લોડ કરી રહ્યું છે",

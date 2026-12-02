@@ -253,7 +253,9 @@
         "distributionStatus": "ဖြန့်ဖြူးမှုအခြေအနေ",
         "distributed": "ဖြန့်ဝေခဲ့သည်။",
         "partiallyDistributed": "တစ်စိတ်တစ်ပိုင်း ဖြန့်ဝေသည်။",
-        "refunded": "ပြန်အမ်းသည်။"
+        "refunded": "ပြန်အမ်းသည်။",
+        "partiallyRefunded": "တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းပေးသည်။",
+        "refundedAmount": "{amount} ကို ပြန်အမ်းခဲ့သည်။"
     },
     "article": {
         "loading": "ဆောင်းပါးကို တင်နေသည်။",

@@ -253,7 +253,9 @@
         "distributionStatus": "वितरण स्थिती",
         "distributed": "वितरित केले",
         "partiallyDistributed": "अंशतः वितरित",
-        "refunded": "परतावा दिला"
+        "refunded": "परतावा दिला",
+        "partiallyRefunded": "अंशतः परतावा दिला",
+        "refundedAmount": "परतावा {amount}"
     },
     "article": {
         "loading": "लेख लोड करत आहे",

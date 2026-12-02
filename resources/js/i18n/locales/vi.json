@@ -253,7 +253,9 @@
         "distributionStatus": "Tình trạng phân phối",
         "distributed": "phân phối",
         "partiallyDistributed": "Phân phối một phần",
-        "refunded": "Đã hoàn tiền"
+        "refunded": "Đã hoàn tiền",
+        "partiallyRefunded": "Đã hoàn lại một phần",
+        "refundedAmount": "Đã hoàn tiền {amount}"
     },
     "article": {
         "loading": "Đang tải bài viết",

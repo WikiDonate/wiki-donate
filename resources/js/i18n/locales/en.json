@@ -229,6 +229,8 @@
         "pending": "Pending",
         "failed": "Failed",
         "refunded": "Refunded",
+        "partiallyRefunded": "Partially refunded",
+        "refundedAmount": "Refunded {amount}",
         "expired": "Expired",
         "apply": "Apply",
         "totalDonated": "Total Donated",

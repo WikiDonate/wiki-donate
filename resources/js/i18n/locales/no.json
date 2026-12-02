@@ -253,7 +253,9 @@
         "distributionStatus": "Distribusjonsstatus",
         "distributed": "Distribuert",
         "partiallyDistributed": "Delvis distribuert",
-        "refunded": "Refundert"
+        "refunded": "Refundert",
+        "partiallyRefunded": "Delvis refundert",
+        "refundedAmount": "Refundert {amount}"
     },
     "article": {
         "loading": "Laster artikkel",

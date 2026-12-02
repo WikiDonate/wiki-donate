@@ -253,7 +253,9 @@
         "distributionStatus": "Distributionsstatus",
         "distributed": "Distribueret",
         "partiallyDistributed": "Delvist fordelt",
-        "refunded": "Refunderet"
+        "refunded": "Refunderet",
+        "partiallyRefunded": "Delvist refunderet",
+        "refundedAmount": "Refunderet {amount}"
     },
     "article": {
         "loading": "Indlæser artikel",

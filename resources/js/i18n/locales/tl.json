@@ -253,7 +253,9 @@
         "distributionStatus": "Katayuan ng pamamahagi",
         "distributed": "Naipamahagi",
         "partiallyDistributed": "Bahagyang ibinahagi",
-        "refunded": "Na-refund"
+        "refunded": "Na-refund",
+        "partiallyRefunded": "Bahagyang na-refund",
+        "refundedAmount": "Na-refund ang {amount}"
     },
     "article": {
         "loading": "Naglo-load ng Artikulo",

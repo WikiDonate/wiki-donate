@@ -253,7 +253,9 @@
         "distributionStatus": "ស្ថានភាពចែកចាយ",
         "distributed": "ចែកចាយ",
         "partiallyDistributed": "ចែកចាយដោយផ្នែក",
-        "refunded": "សងប្រាក់វិញ។"
+        "refunded": "សងប្រាក់វិញ។",
+        "partiallyRefunded": "បានសងប្រាក់វិញមួយផ្នែក",
+        "refundedAmount": "បានសងប្រាក់វិញ {amount}"
     },
     "article": {
         "loading": "កំពុងផ្ទុកអត្ថបទ",

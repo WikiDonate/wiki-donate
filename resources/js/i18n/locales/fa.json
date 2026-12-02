@@ -253,7 +253,9 @@
         "distributionStatus": "وضعیت توزیع",
         "distributed": "توزیع شده است",
         "partiallyDistributed": "به طور جزئی توزیع شده است",
-        "refunded": "بازپرداخت شد"
+        "refunded": "بازپرداخت شد",
+        "partiallyRefunded": "تا حدی بازپرداخت شد",
+        "refundedAmount": "{amount} بازپرداخت شد"
     },
     "article": {
         "loading": "در حال بارگذاری مقاله",

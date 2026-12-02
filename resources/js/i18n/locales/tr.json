@@ -253,7 +253,9 @@
         "distributionStatus": "Dağıtım durumu",
         "distributed": "Dağıtılmış",
         "partiallyDistributed": "Kısmen dağıtılmış",
-        "refunded": "Geri ödeme yapıldı"
+        "refunded": "Geri ödeme yapıldı",
+        "partiallyRefunded": "Kısmen iade edildi",
+        "refundedAmount": "Geri ödeme yapıldı {amount}"
     },
     "article": {
         "loading": "Makale Yükleniyor",

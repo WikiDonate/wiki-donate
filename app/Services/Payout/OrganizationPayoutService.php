@@ -1364,8 +1364,23 @@ class OrganizationPayoutService
                     $basis[$formulaId]['items'][$key] = $item;
                 }
 
+                $share = $amount * ($item['percentage'] / 100);
+
+                // A donation can be partially refunded per-org: subtract amounts
+                // refunded to the donor and the non-refundable gateway fee retained
+                // on that share, so the allocation cannot be refunded or paid twice.
+                $settledForOrg = 0.0;
+                foreach ((array) ($metadata['refunds'] ?? []) as $refund) {
+                    if (is_array($refund)
+                        && ($refund['organization_key'] ?? null) === $key
+                    ) {
+                        $settledForOrg += (float) ($refund['amount'] ?? 0)
+                            + (float) ($refund['fee_retained'] ?? 0);
+                    }
+                }
+
                 $basis[$formulaId]['owed'][$key] = ($basis[$formulaId]['owed'][$key] ?? 0.0)
-                    + $amount * ($item['percentage'] / 100);
+                    + max($share - $settledForOrg, 0.0);
             }
         }
 

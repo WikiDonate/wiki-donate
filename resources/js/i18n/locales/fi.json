@@ -253,7 +253,9 @@
         "distributionStatus": "Jakelun tila",
         "distributed": "Jaettu",
         "partiallyDistributed": "Osittain jaettu",
-        "refunded": "Hyvitetty"
+        "refunded": "Hyvitetty",
+        "partiallyRefunded": "Osittain palautettu",
+        "refundedAmount": "Hyvitetty {amount}"
     },
     "article": {
         "loading": "Ladataan artikkelia",

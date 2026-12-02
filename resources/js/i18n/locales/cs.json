@@ -253,7 +253,9 @@
         "distributionStatus": "Stav distribuce",
         "distributed": "Distribuováno",
         "partiallyDistributed": "Částečně distribuováno",
-        "refunded": "Vráceno"
+        "refunded": "Vráceno",
+        "partiallyRefunded": "Částečně vráceno",
+        "refundedAmount": "Vráceno {amount}"
     },
     "article": {
         "loading": "Načítání článku",

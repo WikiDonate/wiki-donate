@@ -71,7 +71,15 @@
                             {{ Number(row.amount).toFixed(2) }}</template
                         >
                         <template #cell-status="{ row }">
-                            <AdminBadge :variant="statusVariant(row.status)" :text="row.status" />
+                            <div class="flex flex-col gap-1">
+                                <AdminBadge
+                                    :variant="displayStatusVariant(row)"
+                                    :text="displayStatusLabel(row)"
+                                />
+                                <span v-if="row.refund_amount" class="text-[11px] text-amber-600">
+                                    {{ t('report.refundedAmount', { amount: formatAmount(row.refund_amount) }) }}
+                                </span>
+                            </div>
                         </template>
                         <template #cell-distributionStatus="{ row }">
                             <AdminBadge
@@ -203,6 +211,22 @@
         if (status === 'refunded') return 'amber'
         return 'danger'
     }
+
+    function displayStatusVariant(row) {
+        if (row.refund_status === 'partial') return 'amber'
+        return statusVariant(row.status)
+    }
+
+    function displayStatusLabel(row) {
+        if (row.refund_status === 'partial') return t('report.partiallyRefunded')
+        return row.status
+    }
+
+    const usdFormatter = new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+    })
+    const formatAmount = (amount) => usdFormatter.format(amount || 0)
 
     const distributionVariants = {
         distributed: 'success',

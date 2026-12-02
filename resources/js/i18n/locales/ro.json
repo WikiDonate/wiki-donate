@@ -253,7 +253,9 @@
         "distributionStatus": "Starea distribuției",
         "distributed": "Distribuit",
         "partiallyDistributed": "Distribuit parțial",
-        "refunded": "Rambursat"
+        "refunded": "Rambursat",
+        "partiallyRefunded": "Rambursat parțial",
+        "refundedAmount": "Rambursat {amount}"
     },
     "article": {
         "loading": "Se încarcă articolul",

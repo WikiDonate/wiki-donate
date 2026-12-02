@@ -36,12 +36,19 @@ class DashboardController extends Controller
                 // Prefer the frozen snapshot's article link (see DonationReportController).
                 $snapshotUuid = $metadata['formula_uuid'] ?? null;
 
+                $refundAmount = (float) ($donation->refund_amount ?? 0);
+                $refundStatus = $donation->status === 'refunded'
+                    ? 'full'
+                    : ($refundAmount > 0 ? 'partial' : 'none');
+
                 return [
                     'id' => $donation->id,
                     'payment_method' => $donation->paymentMethodCode() ?? 'unknown',
                     'amount' => $donation->amount,
                     'currency' => $donation->currency,
                     'status' => $donation->status,
+                    'refund_status' => $refundStatus,
+                    'refund_amount' => $refundAmount > 0 ? round($refundAmount, 2) : null,
                     'date' => $donation->created_at->format('d M, Y'),
                     'date_raw' => $donation->created_at->toISOString(),
                     'user' => $donation->user?->username ?? 'Guest',
@@ -168,6 +175,11 @@ class DashboardController extends Controller
                     $article = $formula?->article;
                     $snapshotUuid = $donation->metadata['formula_uuid'] ?? null;
 
+                    $refundAmount = (float) ($donation->refund_amount ?? 0);
+                    $refundStatus = $donation->status === 'refunded'
+                        ? 'full'
+                        : ($refundAmount > 0 ? 'partial' : 'none');
+
                     return [
                         'id' => $donation->id,
                         'payment_method' => $donation->paymentMethodCode() ?? 'unknown',
@@ -175,6 +187,8 @@ class DashboardController extends Controller
                         'amount' => $donation->amount,
                         'currency' => $donation->currency,
                         'status' => $donation->status,
+                        'refund_status' => $refundStatus,
+                        'refund_amount' => $refundAmount > 0 ? round($refundAmount, 2) : null,
                         // Only completed, supported-currency money is payable.
                         'distribution_status' => $donation->status === 'completed'
                             && strtoupper((string) $donation->currency) === SupportedCurrency::code()

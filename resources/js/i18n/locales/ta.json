@@ -253,7 +253,9 @@
         "distributionStatus": "விநியோக நிலை",
         "distributed": "விநியோகிக்கப்பட்டது",
         "partiallyDistributed": "பகுதி விநியோகம்",
-        "refunded": "திருப்பி கொடுக்கப்பட்டது"
+        "refunded": "திருப்பி கொடுக்கப்பட்டது",
+        "partiallyRefunded": "பகுதி திரும்பப் பெறப்பட்டது",
+        "refundedAmount": "{amount} திருப்பியளிக்கப்பட்டது"
     },
     "article": {
         "loading": "கட்டுரையை ஏற்றுகிறது",

@@ -253,7 +253,9 @@
         "distributionStatus": "Distributiestatus",
         "distributed": "Gedistribueerd",
         "partiallyDistributed": "Gedeeltelijk verdeeld",
-        "refunded": "Terugbetaald"
+        "refunded": "Terugbetaald",
+        "partiallyRefunded": "Gedeeltelijk terugbetaald",
+        "refundedAmount": "{amount} terugbetaald"
     },
     "article": {
         "loading": "Artikel laden",

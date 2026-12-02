@@ -253,7 +253,9 @@
         "distributionStatus": "מצב הפצה",
         "distributed": "מופץ",
         "partiallyDistributed": "מופץ חלקית",
-        "refunded": "הוחזר"
+        "refunded": "הוחזר",
+        "partiallyRefunded": "החזר חלקי",
+        "refundedAmount": "הוחזר {amount}"
     },
     "article": {
         "loading": "טוען מאמר",

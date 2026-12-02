@@ -213,7 +213,11 @@ class DonationRefundTest extends TestCase
             'currency' => 'usd',
         ])->assertStatus(422);
 
-        $this->assertSame('50.00', (string) $donation->refresh()->refund_amount);
+        $donation->refresh();
+        // Only this org's 50% share is refunded; the other 50% is still owed
+        // to Other Charity, so the donation must remain completed (not fully refunded).
+        $this->assertSame('50.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
     }
 
     public function test_ambiguous_provider_error_leaves_donation_completed(): void
@@ -348,5 +352,62 @@ class DonationRefundTest extends TestCase
 
         $this->assertSame(1, $result['refunded']);
         $this->assertSame('40.00', (string) $donation->refresh()->refund_amount);
+    }
+
+    public function test_split_donation_refunds_each_org_share_fully_across_separate_triggers(): void
+    {
+        $this->fakeRefundSuccess();
+
+        // $10 split 50/50 across two orgs — the exact reported case.
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-SPLIT',
+            'donor_email' => 'donor@example.com',
+            'amount' => 10,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-SPLIT',
+                'formula_snapshot' => [
+                    ['organization' => 'Org A', 'organization_id' => null, 'percentage' => 50],
+                    ['organization' => 'Org B', 'organization_id' => null, 'percentage' => 50],
+                ],
+            ],
+        ]);
+
+        $orgA = Organization::create([
+            'name' => 'Org A',
+            'normalized_name' => Organization::normalizeName('Org A'),
+            'payout_status' => 'unverified',
+        ]);
+        $orgB = Organization::create([
+            'name' => 'Org B',
+            'normalized_name' => Organization::normalizeName('Org B'),
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Org A', 'organization_id' => $orgA->id, 'percentage' => 50],
+                ['organization' => 'Org B', 'organization_id' => $orgB->id, 'percentage' => 50],
+            ],
+        ]);
+
+        // Block/refund Org A's share only -> $5 refunded, $5 still owed to Org B.
+        $resultA = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Org A');
+        $this->assertSame(1, $resultA['refunded']);
+        $donation->refresh();
+        $this->assertSame('5.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
+
+        // Block/refund Org B's share -> remaining $5 refunded, donation fully refunded.
+        $resultB = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Org B');
+        $this->assertSame(1, $resultB['refunded']);
+        $donation->refresh();
+        $this->assertSame('10.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
     }
 }

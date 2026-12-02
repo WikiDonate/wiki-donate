@@ -253,7 +253,9 @@
         "distributionStatus": "حالة التوزيع",
         "distributed": "وزعت",
         "partiallyDistributed": "موزعة جزئيا",
-        "refunded": "ردها"
+        "refunded": "ردها",
+        "partiallyRefunded": "تم ردها جزئيا",
+        "refundedAmount": "تم استرداد المبلغ {amount}"
     },
     "article": {
         "loading": "جارٍ تحميل المقالة",

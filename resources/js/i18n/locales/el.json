@@ -253,7 +253,9 @@
         "distributionStatus": "Κατάσταση διανομής",
         "distributed": "Διανεμήθηκε",
         "partiallyDistributed": "Μερικώς κατανεμημένο",
-        "refunded": "Επιστροφή χρημάτων"
+        "refunded": "Επιστροφή χρημάτων",
+        "partiallyRefunded": "Έγινε μερική επιστροφή χρημάτων",
+        "refundedAmount": "Επιστράφηκε το {amount}"
     },
     "article": {
         "loading": "Φόρτωση άρθρου",

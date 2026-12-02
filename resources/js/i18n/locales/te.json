@@ -253,7 +253,9 @@
         "distributionStatus": "పంపిణీ స్థితి",
         "distributed": "పంపిణీ చేయబడింది",
         "partiallyDistributed": "పాక్షికంగా పంపిణీ చేయబడింది",
-        "refunded": "వాపసు ఇచ్చారు"
+        "refunded": "వాపసు ఇచ్చారు",
+        "partiallyRefunded": "పాక్షికంగా తిరిగి చెల్లించబడింది",
+        "refundedAmount": "{amount} రీఫండ్ చేయబడింది"
     },
     "article": {
         "loading": "కథనం లోడ్ అవుతోంది",

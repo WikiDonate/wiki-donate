@@ -253,7 +253,9 @@
         "distributionStatus": "分布状况",
         "distributed": "分布式",
         "partiallyDistributed": "部分分布",
-        "refunded": "已退款"
+        "refunded": "已退款",
+        "partiallyRefunded": "部分退款",
+        "refundedAmount": "已退款 {amount}"
     },
     "article": {
         "loading": "加载文章",

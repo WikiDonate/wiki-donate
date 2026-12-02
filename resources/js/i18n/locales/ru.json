@@ -253,7 +253,9 @@
         "distributionStatus": "Статус распространения",
         "distributed": "Распределенный",
         "partiallyDistributed": "Частично распределено",
-        "refunded": "Возвращено"
+        "refunded": "Возвращено",
+        "partiallyRefunded": "Частично возмещено",
+        "refundedAmount": "Возвращен {amount}"
     },
     "article": {
         "loading": "Загрузка статьи",

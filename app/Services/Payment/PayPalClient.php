@@ -506,10 +506,13 @@ class PayPalClient
         $payer = $capturedOrder['payer'] ?? [];
         $name = $payer['name'] ?? [];
         $amountInfo = $firstCapture['amount'] ?? $purchaseUnit['amount'] ?? [];
+        $feeInfo = $firstCapture['seller_receivable_breakdown']['paypal_fee'] ?? [];
 
         return [
             'amount' => (float) ($amountInfo['value'] ?? 0),
             'currency' => $amountInfo['currency_code'] ?? 'USD',
+            'gateway_fee' => isset($feeInfo['value']) ? (float) $feeInfo['value'] : null,
+            'gateway_fee_currency' => $feeInfo['currency_code'] ?? ($amountInfo['currency_code'] ?? 'USD'),
             'payer_id' => $payer['payer_id'] ?? null,
             'payer_email' => $payer['email_address'] ?? null,
             'payer_name' => trim(($name['given_name'] ?? '').' '.($name['surname'] ?? '')),

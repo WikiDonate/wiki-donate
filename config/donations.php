@@ -66,5 +66,20 @@ return [
     */
     'refund_after_days' => env('DONATION_REFUND_AFTER_DAYS') !== null
         ? (int) env('DONATION_REFUND_AFTER_DAYS')
-        : null,
+        : 7,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Non-refundable gateway fee fallback (percent)
+    |--------------------------------------------------------------------------
+    |
+    | When refunding a donor, the incoming gateway processing fee (PayPal/Stripe)
+    | may not be returned by the provider. To avoid losing money, the refund is
+    | capped at (share - fee). We use the provider-reported capture fee when it
+    | is available on the donation metadata; otherwise we fall back to this
+    | percent of the share. Set to 0 only if your provider returns fees on
+    | refunds.
+    |
+    */
+    'refund_fee_fallback_percent' => (float) env('DONATION_REFUND_FEE_FALLBACK_PERCENT', 2.9),
 ];

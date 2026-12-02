@@ -253,7 +253,9 @@
         "distributionStatus": "Status distribusi",
         "distributed": "Didistribusikan",
         "partiallyDistributed": "Didistribusikan sebagian",
-        "refunded": "Dikembalikan"
+        "refunded": "Dikembalikan",
+        "partiallyRefunded": "Dikembalikan sebagian",
+        "refundedAmount": "Dikembalikan {amount}"
     },
     "article": {
         "loading": "Memuat Artikel",

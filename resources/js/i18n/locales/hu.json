@@ -253,7 +253,9 @@
         "distributionStatus": "Elosztási állapot",
         "distributed": "Elosztott",
         "partiallyDistributed": "Részben elosztva",
-        "refunded": "Visszatérítve"
+        "refunded": "Visszatérítve",
+        "partiallyRefunded": "Részben visszafizetve",
+        "refundedAmount": "Visszatérítve {amount}"
     },
     "article": {
         "loading": "Cikk betöltése",

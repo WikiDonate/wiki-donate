@@ -253,7 +253,9 @@
         "distributionStatus": "Estado de distribución",
         "distributed": "Distribuido",
         "partiallyDistributed": "Parcialmente distribuido",
-        "refunded": "Reintegrado"
+        "refunded": "Reintegrado",
+        "partiallyRefunded": "Reembolsado parcialmente",
+        "refundedAmount": "Reembolsado {amount}"
     },
     "article": {
         "loading": "Cargando artículo",

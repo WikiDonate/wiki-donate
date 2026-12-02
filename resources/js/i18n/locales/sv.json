@@ -253,7 +253,9 @@
         "distributionStatus": "Distributionsstatus",
         "distributed": "Utdelat",
         "partiallyDistributed": "Delvis distribuerad",
-        "refunded": "Återbetalas"
+        "refunded": "Återbetalas",
+        "partiallyRefunded": "Återbetalas delvis",
+        "refundedAmount": "Återbetald {amount}"
     },
     "article": {
         "loading": "Laddar artikel",

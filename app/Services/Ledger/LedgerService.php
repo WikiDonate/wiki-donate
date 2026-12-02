@@ -80,23 +80,30 @@ class LedgerService
     /**
      * Record a donor refund as money out, offsetting the original donation.
      *
-     * This is the correction path: a NEW `refund` row is written and the
-     * original donation row is marked `reversed`. The original is never
-     * deleted or edited, so reports show both sides and reconcile.
+     * A donation may be refunded in multiple org-share slices; each slice posts
+     * its own immutable refund row. The original donation row is marked
+     * `reversed` only when the donation is fully refunded.
      */
     public function recordRefund(
         Donation $donation,
         float $amount,
         string $reason,
-        int $actorId = 0
+        int $actorId = 0,
+        ?string $organizationKey = null
     ): ?Transaction {
-        if ($this->alreadyRecorded(Transaction::TYPE_REFUND, donationId: $donation->id)) {
+        $query = Transaction::query()
+            ->where('type', Transaction::TYPE_REFUND)
+            ->where('donation_id', $donation->id);
+
+        if ($organizationKey !== null) {
+            $query->where('organization_key', $organizationKey);
+        }
+
+        if ($query->exists()) {
             return null;
         }
 
-        return DB::transaction(function () use ($donation, $amount, $reason, $actorId) {
-            // Link the refund to the original donation row so the pair is
-            // traceable, and mark the original reversed (status-only change).
+        return DB::transaction(function () use ($donation, $amount, $reason, $actorId, $organizationKey) {
             $original = Transaction::query()
                 ->where('type', Transaction::TYPE_DONATION)
                 ->where('donation_id', $donation->id)
@@ -109,7 +116,7 @@ class LedgerService
                 'currency' => strtoupper((string) $donation->currency),
                 'donation_id' => $donation->id,
                 'donation_formula_id' => $donation->donation_formula_id,
-                'organization_key' => null,
+                'organization_key' => $organizationKey,
                 'donor_name' => $donation->donor_name,
                 'donor_email' => $donation->donor_email,
                 'reason' => $reason,
@@ -119,8 +126,8 @@ class LedgerService
                 'occurred_at' => now(),
             ]);
 
-            if ($original) {
-                // Only the status flips; the model guard permits exactly this.
+            // Only mark the original donation reversed once it is fully refunded.
+            if ($original && $donation->isRefunded()) {
                 $original->status = Transaction::STATUS_REVERSED;
                 $original->save();
             }
