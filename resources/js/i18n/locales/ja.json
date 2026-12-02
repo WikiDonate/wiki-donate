@@ -255,7 +255,8 @@
         "partiallyDistributed": "一部配布中",
         "refunded": "返金されました",
         "partiallyRefunded": "一部返金",
-        "refundedAmount": "返金済み {amount}"
+        "refundedAmount": "返金済み {amount}",
+        "feeRetained": "料金保留 {amount}"
     },
     "article": {
         "loading": "記事を読み込んでいます",

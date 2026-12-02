@@ -255,7 +255,8 @@
         "partiallyDistributed": "আংশিক বিতরণ",
         "refunded": "ফেরত দেওয়া হয়েছে",
         "partiallyRefunded": "আংশিকভাবে ফেরত দেওয়া হয়েছে",
-        "refundedAmount": "{amount} ফেরত দেওয়া হয়েছে"
+        "refundedAmount": "{amount} ফেরত দেওয়া হয়েছে",
+        "feeRetained": "ফি ধরে রাখা হয়েছে {amount}"
     },
     "article": {
         "loading": "প্রবন্ধ লোড হচ্ছে",

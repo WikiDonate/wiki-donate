@@ -255,7 +255,8 @@
         "partiallyDistributed": "Частково поширюється",
         "refunded": "Повернено",
         "partiallyRefunded": "Частково відшкодовано",
-        "refundedAmount": "Повернено {amount}"
+        "refundedAmount": "Повернено {amount}",
+        "feeRetained": "плата зберігається {amount}"
     },
     "article": {
         "loading": "Завантаження статті",

@@ -255,7 +255,8 @@
         "partiallyDistributed": "Részben elosztva",
         "refunded": "Visszatérítve",
         "partiallyRefunded": "Részben visszafizetve",
-        "refundedAmount": "Visszatérítve {amount}"
+        "refundedAmount": "Visszatérítve {amount}",
+        "feeRetained": "visszatartott díj {amount}"
     },
     "article": {
         "loading": "Cikk betöltése",

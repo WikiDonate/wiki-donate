@@ -231,6 +231,7 @@
         "refunded": "Refunded",
         "partiallyRefunded": "Partially refunded",
         "refundedAmount": "Refunded {amount}",
+        "feeRetained": "fee retained {amount}",
         "expired": "Expired",
         "apply": "Apply",
         "totalDonated": "Total Donated",

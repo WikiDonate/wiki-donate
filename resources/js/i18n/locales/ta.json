@@ -255,7 +255,8 @@
         "partiallyDistributed": "பகுதி விநியோகம்",
         "refunded": "திருப்பி கொடுக்கப்பட்டது",
         "partiallyRefunded": "பகுதி திரும்பப் பெறப்பட்டது",
-        "refundedAmount": "{amount} திருப்பியளிக்கப்பட்டது"
+        "refundedAmount": "{amount} திருப்பியளிக்கப்பட்டது",
+        "feeRetained": "கட்டணம் {amount} தக்கவைக்கப்பட்டது"
     },
     "article": {
         "loading": "கட்டுரையை ஏற்றுகிறது",

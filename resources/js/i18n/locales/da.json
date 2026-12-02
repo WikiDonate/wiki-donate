@@ -255,7 +255,8 @@
         "partiallyDistributed": "Delvist fordelt",
         "refunded": "Refunderet",
         "partiallyRefunded": "Delvist refunderet",
-        "refundedAmount": "Refunderet {amount}"
+        "refundedAmount": "Refunderet {amount}",
+        "feeRetained": "gebyr bevares {amount}"
     },
     "article": {
         "loading": "Indlæser artikel",

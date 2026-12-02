@@ -255,7 +255,8 @@
         "partiallyDistributed": "מופץ חלקית",
         "refunded": "הוחזר",
         "partiallyRefunded": "החזר חלקי",
-        "refundedAmount": "הוחזר {amount}"
+        "refundedAmount": "הוחזר {amount}",
+        "feeRetained": "עמלה נשמרת {amount}"
     },
     "article": {
         "loading": "טוען מאמר",

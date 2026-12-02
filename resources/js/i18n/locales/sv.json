@@ -255,7 +255,8 @@
         "partiallyDistributed": "Delvis distribuerad",
         "refunded": "Återbetalas",
         "partiallyRefunded": "Återbetalas delvis",
-        "refundedAmount": "Återbetald {amount}"
+        "refundedAmount": "Återbetald {amount}",
+        "feeRetained": "avgift bibehålls {amount}"
     },
     "article": {
         "loading": "Laddar artikel",

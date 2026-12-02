@@ -255,7 +255,8 @@
         "partiallyDistributed": "పాక్షికంగా పంపిణీ చేయబడింది",
         "refunded": "వాపసు ఇచ్చారు",
         "partiallyRefunded": "పాక్షికంగా తిరిగి చెల్లించబడింది",
-        "refundedAmount": "{amount} రీఫండ్ చేయబడింది"
+        "refundedAmount": "{amount} రీఫండ్ చేయబడింది",
+        "feeRetained": "రుసుము {amount} నిలుపుకుంది"
     },
     "article": {
         "loading": "కథనం లోడ్ అవుతోంది",

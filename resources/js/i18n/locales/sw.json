@@ -255,7 +255,8 @@
         "partiallyDistributed": "Imesambazwa kwa kiasi",
         "refunded": "Imerejeshwa",
         "partiallyRefunded": "Imerejeshwa kwa kiasi",
-        "refundedAmount": "Imerejeshewa {amount}"
+        "refundedAmount": "Imerejeshewa {amount}",
+        "feeRetained": "ada iliyobaki {amount}"
     },
     "article": {
         "loading": "Inapakia Kifungu",

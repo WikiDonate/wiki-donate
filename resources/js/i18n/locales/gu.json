@@ -255,7 +255,8 @@
         "partiallyDistributed": "આંશિક રીતે વિતરિત",
         "refunded": "રિફંડ",
         "partiallyRefunded": "આંશિક રિફંડ",
-        "refundedAmount": "રિફંડ {amount}"
+        "refundedAmount": "રિફંડ {amount}",
+        "feeRetained": "ફી {amount} જાળવી રાખી છે"
     },
     "article": {
         "loading": "લેખ લોડ કરી રહ્યું છે",

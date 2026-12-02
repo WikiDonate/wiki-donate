@@ -255,7 +255,8 @@
         "partiallyDistributed": "Частично распределено",
         "refunded": "Возвращено",
         "partiallyRefunded": "Частично возмещено",
-        "refundedAmount": "Возвращен {amount}"
+        "refundedAmount": "Возвращен {amount}",
+        "feeRetained": "комиссия удержана {amount}"
     },
     "article": {
         "loading": "Загрузка статьи",

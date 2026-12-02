@@ -255,7 +255,8 @@
         "partiallyDistributed": "Didistribusikan sebagian",
         "refunded": "Dikembalikan",
         "partiallyRefunded": "Dikembalikan sebagian",
-        "refundedAmount": "Dikembalikan {amount}"
+        "refundedAmount": "Dikembalikan {amount}",
+        "feeRetained": "biaya ditahan {amount}"
     },
     "article": {
         "loading": "Memuat Artikel",

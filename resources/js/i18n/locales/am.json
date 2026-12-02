@@ -255,7 +255,8 @@
         "partiallyDistributed": "በከፊል ተሰራጭቷል።",
         "refunded": "ተመላሽ ተደርጓል",
         "partiallyRefunded": "በከፊል ተመላሽ ተደርጓል",
-        "refundedAmount": "ተመላሽ የተደረገው {amount}"
+        "refundedAmount": "ተመላሽ የተደረገው {amount}",
+        "feeRetained": "ክፍያ {amount} ተይዟል።"
     },
     "article": {
         "loading": "አንቀፅን በመጫን ላይ",

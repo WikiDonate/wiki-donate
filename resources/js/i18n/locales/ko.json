@@ -255,7 +255,8 @@
         "partiallyDistributed": "부분적으로 배포됨",
         "refunded": "환불됨",
         "partiallyRefunded": "부분 환불됨",
-        "refundedAmount": "{amount} 환불됨"
+        "refundedAmount": "{amount} 환불됨",
+        "feeRetained": "수수료 유보 {amount}"
     },
     "article": {
         "loading": "기사 로드 중",

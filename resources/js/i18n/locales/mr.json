@@ -255,7 +255,8 @@
         "partiallyDistributed": "अंशतः वितरित",
         "refunded": "परतावा दिला",
         "partiallyRefunded": "अंशतः परतावा दिला",
-        "refundedAmount": "परतावा {amount}"
+        "refundedAmount": "परतावा {amount}",
+        "feeRetained": "शुल्क {amount} राखून ठेवले"
     },
     "article": {
         "loading": "लेख लोड करत आहे",

@@ -255,7 +255,8 @@
         "partiallyDistributed": "Teilweise verteilt",
         "refunded": "Erstattet",
         "partiallyRefunded": "Teilweise erstattet",
-        "refundedAmount": "{amount} zurückerstattet"
+        "refundedAmount": "{amount} zurückerstattet",
+        "feeRetained": "Gebühr einbehalten {amount}"
     },
     "article": {
         "loading": "Artikel wird geladen",

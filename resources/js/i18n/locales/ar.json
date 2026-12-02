@@ -255,7 +255,8 @@
         "partiallyDistributed": "موزعة جزئيا",
         "refunded": "ردها",
         "partiallyRefunded": "تم ردها جزئيا",
-        "refundedAmount": "تم استرداد المبلغ {amount}"
+        "refundedAmount": "تم استرداد المبلغ {amount}",
+        "feeRetained": "تم الاحتفاظ بالرسوم {amount}"
     },
     "article": {
         "loading": "جارٍ تحميل المقالة",

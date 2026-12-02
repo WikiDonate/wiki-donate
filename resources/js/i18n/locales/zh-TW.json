@@ -255,7 +255,8 @@
         "partiallyDistributed": "部分分佈",
         "refunded": "已退款",
         "partiallyRefunded": "部分退款",
-        "refundedAmount": "已退款 {amount}"
+        "refundedAmount": "已退款 {amount}",
+        "feeRetained": "保留費用 {amount}"
     },
     "article": {
         "loading": "載入文章",

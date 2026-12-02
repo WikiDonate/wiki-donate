@@ -255,7 +255,8 @@
         "partiallyDistributed": "Bahagyang ibinahagi",
         "refunded": "Na-refund",
         "partiallyRefunded": "Bahagyang na-refund",
-        "refundedAmount": "Na-refund ang {amount}"
+        "refundedAmount": "Na-refund ang {amount}",
+        "feeRetained": "pinanatili ang bayad {amount}"
     },
     "article": {
         "loading": "Naglo-load ng Artikulo",

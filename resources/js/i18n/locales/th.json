@@ -255,7 +255,8 @@
         "partiallyDistributed": "แจกเป็นบางส่วน",
         "refunded": "คืนเงินแล้ว",
         "partiallyRefunded": "คืนเงินบางส่วนแล้ว",
-        "refundedAmount": "คืนเงิน {amount} แล้ว"
+        "refundedAmount": "คืนเงิน {amount} แล้ว",
+        "feeRetained": "ค่าธรรมเนียมยังคงอยู่ {amount}"
     },
     "article": {
         "loading": "กำลังโหลดบทความ",

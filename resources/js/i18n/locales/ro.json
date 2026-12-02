@@ -255,7 +255,8 @@
         "partiallyDistributed": "Distribuit parțial",
         "refunded": "Rambursat",
         "partiallyRefunded": "Rambursat parțial",
-        "refundedAmount": "Rambursat {amount}"
+        "refundedAmount": "Rambursat {amount}",
+        "feeRetained": "taxa reținută {amount}"
     },
     "article": {
         "loading": "Se încarcă articolul",

@@ -255,7 +255,8 @@
         "partiallyDistributed": "به طور جزئی توزیع شده است",
         "refunded": "بازپرداخت شد",
         "partiallyRefunded": "تا حدی بازپرداخت شد",
-        "refundedAmount": "{amount} بازپرداخت شد"
+        "refundedAmount": "{amount} بازپرداخت شد",
+        "feeRetained": "هزینه حفظ شد {amount}"
     },
     "article": {
         "loading": "در حال بارگذاری مقاله",

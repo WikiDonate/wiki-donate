@@ -255,7 +255,8 @@
         "partiallyDistributed": "Kısmen dağıtılmış",
         "refunded": "Geri ödeme yapıldı",
         "partiallyRefunded": "Kısmen iade edildi",
-        "refundedAmount": "Geri ödeme yapıldı {amount}"
+        "refundedAmount": "Geri ödeme yapıldı {amount}",
+        "feeRetained": "alıkonan ücret {amount}"
     },
     "article": {
         "loading": "Makale Yükleniyor",

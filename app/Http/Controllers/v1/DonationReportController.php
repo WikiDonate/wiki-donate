@@ -132,6 +132,7 @@ class DonationReportController extends Controller
                     'formula' => $snapshot ?? $formula?->formula,
                     'formula_snapshot_used' => $usesSnapshot,
                     'details' => $metadata['details'] ?? $formula?->details,
+                    'refunds' => array_values($metadata['refunds'] ?? []),
                     'article' => $article ? [
                         'slug' => $article->slug,
                         'title' => $article->title,

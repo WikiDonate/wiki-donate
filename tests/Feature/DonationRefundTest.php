@@ -89,6 +89,7 @@ class DonationRefundTest extends TestCase
             'metadata' => [
                 'source' => 'paypal',
                 'payment_id' => $captureId,
+                'gateway_fee' => 0,
                 'formula_snapshot' => [
                     ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => $percentage],
                 ],
@@ -371,6 +372,7 @@ class DonationRefundTest extends TestCase
             'metadata' => [
                 'source' => 'paypal',
                 'payment_id' => 'CAP-SPLIT',
+                'gateway_fee' => 0,
                 'formula_snapshot' => [
                     ['organization' => 'Org A', 'organization_id' => null, 'percentage' => 50],
                     ['organization' => 'Org B', 'organization_id' => null, 'percentage' => 50],
@@ -409,5 +411,38 @@ class DonationRefundTest extends TestCase
         $donation->refresh();
         $this->assertSame('10.00', (string) $donation->refund_amount);
         $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+    }
+
+    public function test_policy_a_caps_refund_by_non_refundable_gateway_fee(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-FEE',
+            'donor_email' => 'donor@example.com',
+            'amount' => 10,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-FEE',
+                'gateway_fee' => 0.60,
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
+                ],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $this->assertSame(1, $result['refunded']);
+        $donation->refresh();
+        // $10 share - $0.60 non-refundable gateway fee = $9.40 refunded to donor.
+        $this->assertSame('9.40', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+        $this->assertSame(0.60, (float) ($donation->metadata['refunds'][0]['fee_retained'] ?? 0));
     }
 }

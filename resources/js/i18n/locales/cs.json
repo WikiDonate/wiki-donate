@@ -255,7 +255,8 @@
         "partiallyDistributed": "Částečně distribuováno",
         "refunded": "Vráceno",
         "partiallyRefunded": "Částečně vráceno",
-        "refundedAmount": "Vráceno {amount}"
+        "refundedAmount": "Vráceno {amount}",
+        "feeRetained": "poplatek zachován {amount}"
     },
     "article": {
         "loading": "Načítání článku",

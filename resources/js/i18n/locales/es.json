@@ -255,7 +255,8 @@
         "partiallyDistributed": "Parcialmente distribuido",
         "refunded": "Reintegrado",
         "partiallyRefunded": "Reembolsado parcialmente",
-        "refundedAmount": "Reembolsado {amount}"
+        "refundedAmount": "Reembolsado {amount}",
+        "feeRetained": "tarifa retenida {amount}"
     },
     "article": {
         "loading": "Cargando artículo",

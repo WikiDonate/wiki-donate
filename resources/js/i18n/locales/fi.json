@@ -255,7 +255,8 @@
         "partiallyDistributed": "Osittain jaettu",
         "refunded": "Hyvitetty",
         "partiallyRefunded": "Osittain palautettu",
-        "refundedAmount": "Hyvitetty {amount}"
+        "refundedAmount": "Hyvitetty {amount}",
+        "feeRetained": "maksu säilytetään {amount}"
     },
     "article": {
         "loading": "Ladataan artikkelia",

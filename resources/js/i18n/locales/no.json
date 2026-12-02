@@ -255,7 +255,8 @@
         "partiallyDistributed": "Delvis distribuert",
         "refunded": "Refundert",
         "partiallyRefunded": "Delvis refundert",
-        "refundedAmount": "Refundert {amount}"
+        "refundedAmount": "Refundert {amount}",
+        "feeRetained": "gebyr beholdes {amount}"
     },
     "article": {
         "loading": "Laster artikkel",

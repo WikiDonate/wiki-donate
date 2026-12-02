@@ -255,7 +255,8 @@
         "partiallyDistributed": "Gedeeltelijk verdeeld",
         "refunded": "Terugbetaald",
         "partiallyRefunded": "Gedeeltelijk terugbetaald",
-        "refundedAmount": "{amount} terugbetaald"
+        "refundedAmount": "{amount} terugbetaald",
+        "feeRetained": "vergoeding ingehouden {amount}"
     },
     "article": {
         "loading": "Artikel laden",

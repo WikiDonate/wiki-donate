@@ -255,7 +255,8 @@
         "partiallyDistributed": "Phân phối một phần",
         "refunded": "Đã hoàn tiền",
         "partiallyRefunded": "Đã hoàn lại một phần",
-        "refundedAmount": "Đã hoàn tiền {amount}"
+        "refundedAmount": "Đã hoàn tiền {amount}",
+        "feeRetained": "phí giữ lại {amount}"
     },
     "article": {
         "loading": "Đang tải bài viết",

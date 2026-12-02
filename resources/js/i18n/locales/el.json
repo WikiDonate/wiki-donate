@@ -255,7 +255,8 @@
         "partiallyDistributed": "Μερικώς κατανεμημένο",
         "refunded": "Επιστροφή χρημάτων",
         "partiallyRefunded": "Έγινε μερική επιστροφή χρημάτων",
-        "refundedAmount": "Επιστράφηκε το {amount}"
+        "refundedAmount": "Επιστράφηκε το {amount}",
+        "feeRetained": "η αμοιβή διατηρήθηκε {amount}"
     },
     "article": {
         "loading": "Φόρτωση άρθρου",

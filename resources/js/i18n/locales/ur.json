@@ -255,7 +255,8 @@
         "partiallyDistributed": "جزوی طور پر تقسیم",
         "refunded": "رقم کی واپسی",
         "partiallyRefunded": "جزوی طور پر واپس کیا گیا۔",
-        "refundedAmount": "ریفنڈ شدہ {amount}"
+        "refundedAmount": "ریفنڈ شدہ {amount}",
+        "feeRetained": "فیس {amount} برقرار ہے۔"
     },
     "article": {
         "loading": "آرٹیکل لوڈ ہو رہا ہے۔",

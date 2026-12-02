@@ -58,6 +58,7 @@ class DashboardController extends Controller
                     'formula' => $snapshot ?? $metadata['formula'] ?? $formula?->formula,
                     'formula_snapshot_used' => $usesSnapshot,
                     'details' => $metadata['details'] ?? $formula?->details ?? null,
+                    'refunds' => array_values($metadata['refunds'] ?? []),
                     'article' => $article ? [
                         'slug' => $article->slug,
                         'title' => $article->title,
@@ -206,6 +207,7 @@ class DashboardController extends Controller
                         'formula_snapshot_used' => is_array($donation->metadata['formula_snapshot'] ?? null)
                             && count($donation->metadata['formula_snapshot']) > 0,
                         'details' => $donation->metadata['details'] ?? $formula?->details ?? null,
+                        'refunds' => array_values($donation->metadata['refunds'] ?? []),
                         'article' => $article ? [
                             'slug' => $article->slug,
                             'title' => $article->title,
