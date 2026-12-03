@@ -122,7 +122,7 @@ class RefundService
      * @param  float  $unpaidBudget  remaining unpaid allocation across all
      *                               donations, passed in so the sum of refunds
      *                               cannot exceed what was collected-but-undelivered
-     * @return array{status: refunded|skipped|failed, amount: float}
+     * @return array{status: 'refunded'|'skipped'|'failed', amount: float}
      */
     public function refundDonationShare(
         Donation $donation,
