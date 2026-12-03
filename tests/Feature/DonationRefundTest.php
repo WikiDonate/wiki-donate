@@ -89,6 +89,7 @@ class DonationRefundTest extends TestCase
             'metadata' => [
                 'source' => 'paypal',
                 'payment_id' => $captureId,
+                'gateway_fee' => 0,
                 'formula_snapshot' => [
                     ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => $percentage],
                 ],
@@ -213,7 +214,11 @@ class DonationRefundTest extends TestCase
             'currency' => 'usd',
         ])->assertStatus(422);
 
-        $this->assertSame('50.00', (string) $donation->refresh()->refund_amount);
+        $donation->refresh();
+        // Only this org's 50% share is refunded; the other 50% is still owed
+        // to Other Charity, so the donation must remain completed (not fully refunded).
+        $this->assertSame('50.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
     }
 
     public function test_ambiguous_provider_error_leaves_donation_completed(): void
@@ -348,5 +353,192 @@ class DonationRefundTest extends TestCase
 
         $this->assertSame(1, $result['refunded']);
         $this->assertSame('40.00', (string) $donation->refresh()->refund_amount);
+    }
+
+    public function test_split_donation_refunds_each_org_share_fully_across_separate_triggers(): void
+    {
+        $this->fakeRefundSuccess();
+
+        // $10 split 50/50 across two orgs — the exact reported case.
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-SPLIT',
+            'donor_email' => 'donor@example.com',
+            'amount' => 10,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-SPLIT',
+                'gateway_fee' => 0,
+                'formula_snapshot' => [
+                    ['organization' => 'Org A', 'organization_id' => null, 'percentage' => 50],
+                    ['organization' => 'Org B', 'organization_id' => null, 'percentage' => 50],
+                ],
+            ],
+        ]);
+
+        $orgA = Organization::create([
+            'name' => 'Org A',
+            'normalized_name' => Organization::normalizeName('Org A'),
+            'payout_status' => 'unverified',
+        ]);
+        $orgB = Organization::create([
+            'name' => 'Org B',
+            'normalized_name' => Organization::normalizeName('Org B'),
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Org A', 'organization_id' => $orgA->id, 'percentage' => 50],
+                ['organization' => 'Org B', 'organization_id' => $orgB->id, 'percentage' => 50],
+            ],
+        ]);
+
+        // Block/refund Org A's share only -> $5 refunded, $5 still owed to Org B.
+        $resultA = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Org A');
+        $this->assertSame(1, $resultA['refunded']);
+        $donation->refresh();
+        $this->assertSame('5.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
+
+        // Block/refund Org B's share -> remaining $5 refunded, donation fully refunded.
+        $resultB = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Org B');
+        $this->assertSame(1, $resultB['refunded']);
+        $donation->refresh();
+        $this->assertSame('10.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+    }
+
+    public function test_split_donation_fee_is_retained_per_share_so_admin_breaks_even(): void
+    {
+        $this->fakeRefundSuccess();
+
+        // $10 split 50/50, $0.60 gateway fee. Refunding both shares must
+        // return 9.40 to the donor total and retain the full 0.60 fee, so the
+        // platform (received 9.40, refunded 9.40) never loses money.
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-SPLIT-FEE',
+            'donor_email' => 'donor@example.com',
+            'amount' => 10,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-SPLIT-FEE',
+                'gateway_fee' => 0.60,
+                'formula_snapshot' => [
+                    ['organization' => 'Org A', 'organization_id' => null, 'percentage' => 50],
+                    ['organization' => 'Org B', 'organization_id' => null, 'percentage' => 50],
+                ],
+            ],
+        ]);
+
+        $orgA = Organization::create([
+            'name' => 'Org A',
+            'normalized_name' => Organization::normalizeName('Org A'),
+            'payout_status' => 'unverified',
+        ]);
+        $orgB = Organization::create([
+            'name' => 'Org B',
+            'normalized_name' => Organization::normalizeName('Org B'),
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Org A', 'organization_id' => $orgA->id, 'percentage' => 50],
+                ['organization' => 'Org B', 'organization_id' => $orgB->id, 'percentage' => 50],
+            ],
+        ]);
+
+        app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Org A');
+        app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Org B');
+
+        $donation->refresh();
+        $refunds = collect($donation->metadata['refunds'] ?? []);
+        $totalFeeRetained = round($refunds->sum(fn ($r) => (float) ($r['fee_retained'] ?? 0)), 2);
+
+        $this->assertSame('9.40', (string) $donation->refund_amount);
+        $this->assertSame(0.60, $totalFeeRetained);
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+        // Refunded (9.40) + fee retained (0.60) === donation (10.00): no loss.
+        $this->assertSame(
+            round((float) $donation->amount, 2),
+            round((float) $donation->refund_amount + $totalFeeRetained, 2)
+        );
+    }
+
+    public function test_refund_uses_fallback_percent_when_provider_fee_missing(): void
+    {
+        $this->fakeRefundSuccess();
+
+        // No `gateway_fee` in metadata (legacy / non-PayPal capture): the
+        // conservative fallback percent (2.9%) is retained instead.
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-NOFEE',
+            'donor_email' => 'donor@example.com',
+            'amount' => 100,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-NOFEE',
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
+                ],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $this->assertSame(1, $result['refunded']);
+        $donation->refresh();
+        // $100 - 2.9% ($2.90) fee = $97.10 refunded.
+        $this->assertSame('97.10', (string) $donation->refund_amount);
+        $this->assertSame(2.90, (float) ($donation->metadata['refunds'][0]['fee_retained'] ?? 0));
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+    }
+
+    public function test_policy_a_caps_refund_by_non_refundable_gateway_fee(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-FEE',
+            'donor_email' => 'donor@example.com',
+            'amount' => 10,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-FEE',
+                'gateway_fee' => 0.60,
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
+                ],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $this->assertSame(1, $result['refunded']);
+        $donation->refresh();
+        // $10 share - $0.60 non-refundable gateway fee = $9.40 refunded to donor.
+        $this->assertSame('9.40', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+        $this->assertSame(0.60, (float) ($donation->metadata['refunds'][0]['fee_retained'] ?? 0));
     }
 }

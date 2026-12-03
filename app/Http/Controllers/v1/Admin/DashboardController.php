@@ -36,12 +36,19 @@ class DashboardController extends Controller
                 // Prefer the frozen snapshot's article link (see DonationReportController).
                 $snapshotUuid = $metadata['formula_uuid'] ?? null;
 
+                $refundAmount = (float) ($donation->refund_amount ?? 0);
+                $refundStatus = $donation->status === 'refunded'
+                    ? 'full'
+                    : ($refundAmount > 0 ? 'partial' : 'none');
+
                 return [
                     'id' => $donation->id,
                     'payment_method' => $donation->paymentMethodCode() ?? 'unknown',
                     'amount' => $donation->amount,
                     'currency' => $donation->currency,
                     'status' => $donation->status,
+                    'refund_status' => $refundStatus,
+                    'refund_amount' => $refundAmount > 0 ? round($refundAmount, 2) : null,
                     'date' => $donation->created_at->format('d M, Y'),
                     'date_raw' => $donation->created_at->toISOString(),
                     'user' => $donation->user?->username ?? 'Guest',
@@ -51,6 +58,7 @@ class DashboardController extends Controller
                     'formula' => $snapshot ?? $metadata['formula'] ?? $formula?->formula,
                     'formula_snapshot_used' => $usesSnapshot,
                     'details' => $metadata['details'] ?? $formula?->details ?? null,
+                    'refunds' => array_values($metadata['refunds'] ?? []),
                     'article' => $article ? [
                         'slug' => $article->slug,
                         'title' => $article->title,
@@ -151,6 +159,8 @@ class DashboardController extends Controller
                 ->when($request->filled('method'), function ($q) use ($request) {
                     $q->where('payment_method', $request->input('method'));
                 })
+                ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->input('from')))
+                ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->input('to')))
                 ->latest()
                 ->paginate($perPage);
 
@@ -168,13 +178,30 @@ class DashboardController extends Controller
                     $article = $formula?->article;
                     $snapshotUuid = $donation->metadata['formula_uuid'] ?? null;
 
+                    $refundAmount = (float) ($donation->refund_amount ?? 0);
+                    $refundStatus = $donation->status === 'refunded'
+                        ? 'full'
+                        : ($refundAmount > 0 ? 'partial' : 'none');
+
+                    // Gateway fee and the net the platform actually kept: shown
+                    // in the Payment Status hover so admins can reconcile.
+                    $gatewayFee = $donation->metadata['gateway_fee'] ?? null;
+                    $gatewayFee = is_numeric($gatewayFee) ? round((float) $gatewayFee, 2) : null;
+                    $netAmount = $gatewayFee !== null
+                        ? round(max((float) $donation->amount - $gatewayFee, 0), 2)
+                        : null;
+
                     return [
                         'id' => $donation->id,
                         'payment_method' => $donation->paymentMethodCode() ?? 'unknown',
                         'payment_id' => $donation->metadata['payment_id'] ?? $donation->gateway_reference,
                         'amount' => $donation->amount,
                         'currency' => $donation->currency,
+                        'gateway_fee' => $gatewayFee,
+                        'net_amount' => $netAmount,
                         'status' => $donation->status,
+                        'refund_status' => $refundStatus,
+                        'refund_amount' => $refundAmount > 0 ? round($refundAmount, 2) : null,
                         // Only completed, supported-currency money is payable.
                         'distribution_status' => $donation->status === 'completed'
                             && strtoupper((string) $donation->currency) === SupportedCurrency::code()
@@ -192,6 +219,7 @@ class DashboardController extends Controller
                         'formula_snapshot_used' => is_array($donation->metadata['formula_snapshot'] ?? null)
                             && count($donation->metadata['formula_snapshot']) > 0,
                         'details' => $donation->metadata['details'] ?? $formula?->details ?? null,
+                        'refunds' => array_values($donation->metadata['refunds'] ?? []),
                         'article' => $article ? [
                             'slug' => $article->slug,
                             'title' => $article->title,

@@ -253,7 +253,13 @@
         "distributionStatus": "Stato della distribuzione",
         "distributed": "Distribuito",
         "partiallyDistributed": "Parzialmente distribuito",
-        "refunded": "Rimborsato"
+        "refunded": "Rimborsato",
+        "partiallyRefunded": "Parzialmente rimborsato",
+        "refundedAmount": "Rimborsato {amount}",
+        "feeRetained": "commissione trattenuta {amount}",
+        "transactionCost": "Costo della transazione",
+        "netPayable": "Debito netto",
+        "paymentDetails": "Dettagli del pagamento"
     },
     "article": {
         "loading": "Caricamento articolo",

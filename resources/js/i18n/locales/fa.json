@@ -253,7 +253,13 @@
         "distributionStatus": "وضعیت توزیع",
         "distributed": "توزیع شده است",
         "partiallyDistributed": "به طور جزئی توزیع شده است",
-        "refunded": "بازپرداخت شد"
+        "refunded": "بازپرداخت شد",
+        "partiallyRefunded": "تا حدی بازپرداخت شد",
+        "refundedAmount": "{amount} بازپرداخت شد",
+        "feeRetained": "هزینه حفظ شد {amount}",
+        "transactionCost": "هزینه تراکنش",
+        "netPayable": "خالص قابل پرداخت",
+        "paymentDetails": "جزئیات پرداخت"
     },
     "article": {
         "loading": "در حال بارگذاری مقاله",

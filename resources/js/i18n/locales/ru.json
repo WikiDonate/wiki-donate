@@ -253,7 +253,13 @@
         "distributionStatus": "Статус распространения",
         "distributed": "Распределенный",
         "partiallyDistributed": "Частично распределено",
-        "refunded": "Возвращено"
+        "refunded": "Возвращено",
+        "partiallyRefunded": "Частично возмещено",
+        "refundedAmount": "Возвращен {amount}",
+        "feeRetained": "комиссия удержана {amount}",
+        "transactionCost": "Стоимость транзакции",
+        "netPayable": "Чистая кредиторская задолженность",
+        "paymentDetails": "Детали оплаты"
     },
     "article": {
         "loading": "Загрузка статьи",

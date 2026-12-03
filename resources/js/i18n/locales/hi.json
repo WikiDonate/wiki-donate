@@ -253,7 +253,13 @@
         "distributionStatus": "वितरण की स्थिति",
         "distributed": "वितरित",
         "partiallyDistributed": "आंशिक रूप से वितरित",
-        "refunded": "वापसी की गई है"
+        "refunded": "वापसी की गई है",
+        "partiallyRefunded": "आंशिक रूप से वापस कर दिया गया",
+        "refundedAmount": "{amount} वापस कर दिया गया",
+        "feeRetained": "शुल्क {amount} बरकरार रखा गया",
+        "transactionCost": "लेन-देन लागत",
+        "netPayable": "शुद्ध देय",
+        "paymentDetails": "भुगतान विवरण"
     },
     "article": {
         "loading": "आलेख लोड हो रहा है",

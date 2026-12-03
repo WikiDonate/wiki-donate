@@ -253,7 +253,13 @@
         "distributionStatus": "Distributiestatus",
         "distributed": "Gedistribueerd",
         "partiallyDistributed": "Gedeeltelijk verdeeld",
-        "refunded": "Terugbetaald"
+        "refunded": "Terugbetaald",
+        "partiallyRefunded": "Gedeeltelijk terugbetaald",
+        "refundedAmount": "{amount} terugbetaald",
+        "feeRetained": "vergoeding ingehouden {amount}",
+        "transactionCost": "Transactiekosten",
+        "netPayable": "Netto betaalbaar",
+        "paymentDetails": "Betalingsgegevens"
     },
     "article": {
         "loading": "Artikel laden",

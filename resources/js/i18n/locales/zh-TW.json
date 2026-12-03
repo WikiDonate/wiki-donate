@@ -253,7 +253,13 @@
         "distributionStatus": "分佈狀況",
         "distributed": "分散式",
         "partiallyDistributed": "部分分佈",
-        "refunded": "已退款"
+        "refunded": "已退款",
+        "partiallyRefunded": "部分退款",
+        "refundedAmount": "已退款 {amount}",
+        "feeRetained": "保留費用 {amount}",
+        "transactionCost": "交易成本",
+        "netPayable": "應付淨額",
+        "paymentDetails": "付款詳情"
     },
     "article": {
         "loading": "載入文章",

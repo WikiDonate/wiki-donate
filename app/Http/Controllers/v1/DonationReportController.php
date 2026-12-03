@@ -101,12 +101,27 @@ class DonationReportController extends Controller
                 // even if the live formula was later edited or deleted.
                 $snapshotUuid = $metadata['formula_uuid'] ?? null;
 
+                $refundAmount = (float) ($donation->refund_amount ?? 0);
+                $refundStatus = $donation->status === 'refunded'
+                    ? 'full'
+                    : ($refundAmount > 0 ? 'partial' : 'none');
+                $gatewayFee = $metadata['gateway_fee'] ?? null;
+                $gatewayFee = is_numeric($gatewayFee) ? round((float) $gatewayFee, 2) : null;
+                $netAmount = $gatewayFee !== null
+                    ? round(max((float) $donation->amount - $gatewayFee, 0), 2)
+                    : null;
+
                 return [
                     'id' => $donation->id,
                     'payment_method' => $donation->paymentMethodCode() ?? 'unknown',
                     'amount' => $donation->amount,
                     'currency' => $donation->currency,
+                    'gateway_fee' => $gatewayFee,
+                    'net_amount' => $netAmount,
                     'status' => $donation->status,
+                    'refund_status' => $refundStatus,
+                    'refund_amount' => $refundAmount > 0 ? round($refundAmount, 2) : null,
+                    'refunded_at' => $donation->refunded_at?->toISOString(),
                     // Only completed, supported-currency money can be distributed;
                     // anything else has no payout status yet.
                     'distribution_status' => $donation->status === 'completed'
@@ -124,6 +139,7 @@ class DonationReportController extends Controller
                     'formula' => $snapshot ?? $formula?->formula,
                     'formula_snapshot_used' => $usesSnapshot,
                     'details' => $metadata['details'] ?? $formula?->details,
+                    'refunds' => array_values($metadata['refunds'] ?? []),
                     'article' => $article ? [
                         'slug' => $article->slug,
                         'title' => $article->title,

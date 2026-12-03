@@ -253,7 +253,13 @@
         "distributionStatus": "விநியோக நிலை",
         "distributed": "விநியோகிக்கப்பட்டது",
         "partiallyDistributed": "பகுதி விநியோகம்",
-        "refunded": "திருப்பி கொடுக்கப்பட்டது"
+        "refunded": "திருப்பி கொடுக்கப்பட்டது",
+        "partiallyRefunded": "பகுதி திரும்பப் பெறப்பட்டது",
+        "refundedAmount": "{amount} திருப்பியளிக்கப்பட்டது",
+        "feeRetained": "கட்டணம் {amount} தக்கவைக்கப்பட்டது",
+        "transactionCost": "பரிவர்த்தனை செலவு",
+        "netPayable": "நிகர செலுத்த வேண்டியவை",
+        "paymentDetails": "கட்டண விவரங்கள்"
     },
     "article": {
         "loading": "கட்டுரையை ஏற்றுகிறது",

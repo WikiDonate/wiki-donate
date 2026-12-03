@@ -1,9 +1,9 @@
 <template>
     <span
-        class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium"
+        class="inline-flex w-fit items-center whitespace-nowrap px-2 py-0.5 rounded text-xs font-medium leading-4"
         :class="variantClasses"
     >
-        <slot>{{ text }}</slot>
+        <slot>{{ text.charAt(0).toUpperCase() + text.slice(1) }}</slot>
     </span>
 </template>
 

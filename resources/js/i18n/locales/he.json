@@ -253,7 +253,13 @@
         "distributionStatus": "מצב הפצה",
         "distributed": "מופץ",
         "partiallyDistributed": "מופץ חלקית",
-        "refunded": "הוחזר"
+        "refunded": "הוחזר",
+        "partiallyRefunded": "החזר חלקי",
+        "refundedAmount": "הוחזר {amount}",
+        "feeRetained": "עמלה נשמרת {amount}",
+        "transactionCost": "עלות עסקה",
+        "netPayable": "תשלום נטו",
+        "paymentDetails": "פרטי תשלום"
     },
     "article": {
         "loading": "טוען מאמר",

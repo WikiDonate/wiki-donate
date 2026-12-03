@@ -93,6 +93,12 @@ class TransactionLedgerTest extends TestCase
         $ledger = app(LedgerService::class);
         $ledger->recordDonation($donation);
 
+        $donation->forceFill([
+            'status' => Donation::STATUS_REFUNDED,
+            'refund_amount' => 100,
+            'refunded_at' => now(),
+        ])->save();
+
         $ledger->recordRefund($donation, 100.0, 'payout_blocked');
 
         $refund = Transaction::where('type', Transaction::TYPE_REFUND)

@@ -253,7 +253,13 @@
         "distributionStatus": "Κατάσταση διανομής",
         "distributed": "Διανεμήθηκε",
         "partiallyDistributed": "Μερικώς κατανεμημένο",
-        "refunded": "Επιστροφή χρημάτων"
+        "refunded": "Επιστροφή χρημάτων",
+        "partiallyRefunded": "Έγινε μερική επιστροφή χρημάτων",
+        "refundedAmount": "Επιστράφηκε το {amount}",
+        "feeRetained": "η αμοιβή διατηρήθηκε {amount}",
+        "transactionCost": "Κόστος συναλλαγής",
+        "netPayable": "Καθαρό πληρωτέο",
+        "paymentDetails": "Στοιχεία πληρωμής"
     },
     "article": {
         "loading": "Φόρτωση άρθρου",

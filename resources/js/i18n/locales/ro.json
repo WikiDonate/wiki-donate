@@ -253,7 +253,13 @@
         "distributionStatus": "Starea distribuției",
         "distributed": "Distribuit",
         "partiallyDistributed": "Distribuit parțial",
-        "refunded": "Rambursat"
+        "refunded": "Rambursat",
+        "partiallyRefunded": "Rambursat parțial",
+        "refundedAmount": "Rambursat {amount}",
+        "feeRetained": "taxa reținută {amount}",
+        "transactionCost": "Costul tranzacției",
+        "netPayable": "Net de plată",
+        "paymentDetails": "Detalii de plată"
     },
     "article": {
         "loading": "Se încarcă articolul",

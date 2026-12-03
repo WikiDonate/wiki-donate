@@ -253,7 +253,13 @@
         "distributionStatus": "تقسیم کی حیثیت",
         "distributed": "تقسیم کیا گیا۔",
         "partiallyDistributed": "جزوی طور پر تقسیم",
-        "refunded": "رقم کی واپسی"
+        "refunded": "رقم کی واپسی",
+        "partiallyRefunded": "جزوی طور پر واپس کیا گیا۔",
+        "refundedAmount": "ریفنڈ شدہ {amount}",
+        "feeRetained": "فیس {amount} برقرار ہے۔",
+        "transactionCost": "لین دین کی لاگت",
+        "netPayable": "قابل ادائیگی",
+        "paymentDetails": "ادائیگی کی تفصیلات"
     },
     "article": {
         "loading": "آرٹیکل لوڈ ہو رہا ہے۔",

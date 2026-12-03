@@ -37,14 +37,18 @@
                             <input
                                 v-model="fromDate"
                                 type="date"
+                                :max="toDate || undefined"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                                @keydown="blockDateTyping"
                             />
                         </div>
                         <div class="flex-1 w-full sm:w-auto">
                             <input
                                 v-model="toDate"
                                 type="date"
+                                :min="fromDate || undefined"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                                @keydown="blockDateTyping"
                             />
                         </div>
                         <Button
@@ -114,11 +118,16 @@
                         />
                     </template>
                     <template #cell-amount="{ row }">
-                        {{ (row.currency || 'USD').toUpperCase() }}
-                        {{ Number(row.amount).toFixed(2) }}
+                        <span class="font-medium text-gray-800">
+                            {{ (row.currency || 'USD').toUpperCase() }}
+                            {{ Number(row.amount).toFixed(2) }}
+                        </span>
                     </template>
                     <template #cell-status="{ row }">
-                        <AdminBadge :variant="statusVariant(row.status)" :text="row.status" />
+                        <AdminBadge
+                            :variant="displayStatusVariant(row)"
+                            :text="displayStatusLabel(row)"
+                        />
                     </template>
                     <template #cell-distributionStatus="{ row }">
                         <AdminBadge
@@ -252,6 +261,16 @@
 
     const statusVariant = (status) => statusVariants[status] || 'danger'
 
+    const displayStatusVariant = (row) => {
+        if (row.refund_status === 'partial') return 'amber'
+        return statusVariant(row.status)
+    }
+
+    const displayStatusLabel = (row) => {
+        if (row.refund_status === 'partial') return t('report.partiallyRefunded')
+        return row.status
+    }
+
     const distributionVariants = {
         distributed: 'success',
         partial: 'amber',
@@ -280,6 +299,12 @@
     }
 
     const loadPage = async (page = 1) => {
+        // Keep the date range coherent: swap reversed input rather than
+        // silently returning an empty report.
+        if (fromDate.value && toDate.value && fromDate.value > toDate.value) {
+            ;[fromDate.value, toDate.value] = [toDate.value, fromDate.value]
+        }
+
         loading.value = true
         try {
             const params = { page, per_page: 15 }
@@ -301,10 +326,26 @@
         }
     }
 
-    let searchTimeout = null
-    watch([searchQuery, filterStatus], () => {
-        clearTimeout(searchTimeout)
-        searchTimeout = setTimeout(() => loadPage(1), 400)
+    // Date inputs are picker-only: block manual segment editing while keeping
+    // keyboard navigation (Tab/Escape) usable.
+    function blockDateTyping(event) {
+        if (!['Tab', 'Escape', 'Shift'].includes(event.key)) {
+            event.preventDefault()
+        }
+    }
+
+    // Keep the range coherent even when a date is typed by hand (the native
+    // min/max attributes only constrain the picker).
+    watch(fromDate, (value) => {
+        if (value && toDate.value && value > toDate.value) {
+            toDate.value = value
+        }
+    })
+
+    watch(toDate, (value) => {
+        if (value && fromDate.value && value < fromDate.value) {
+            fromDate.value = value
+        }
     })
 
     onMounted(() => {

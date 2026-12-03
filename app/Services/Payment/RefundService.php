@@ -132,8 +132,8 @@ class RefundService
         string $reason = 'payout_blocked',
         ?float $unpaidBudget = null
     ): array {
-        // Idempotency: never refund a donation twice.
-        if ($donation->refund_reference !== null || $donation->isRefunded()) {
+        // Already fully refunded.
+        if ($donation->isRefunded()) {
             return ['status' => 'skipped', 'amount' => 0.0];
         }
 
@@ -158,7 +158,23 @@ class RefundService
             return ['status' => 'skipped', 'amount' => 0.0];
         }
 
-        $refundAmount = round(min($share, $unpaid), 2);
+        // A donation may be split across multiple orgs. Only refund the amount
+        // of this share not already refunded to the donor, and only flip the
+        // donation to `refunded` once the full donation amount has been returned.
+        $alreadyRefunded = round((float) ($donation->refund_amount ?? 0), 2);
+        $donationRemaining = round(max((float) $donation->amount - $alreadyRefunded, 0.0), 2);
+
+        // Policy A: never refund the non-refundable gateway processing fee.
+        // The fee is the provider-reported capture fee when available, else a
+        // conservative fallback percent. Fee is applied proportionally to this share.
+        $feePortion = $this->nonRefundableFeeForShare($donation, $share);
+        $refundableShare = round(max($share - $feePortion, 0.0), 2);
+
+        $refundAmount = round(min($refundableShare, $unpaid, $donationRemaining), 2);
+
+        if ($refundAmount <= self::EPSILON) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
 
         $reference = $donation->refundableReference();
         if (! $reference) {
@@ -188,13 +204,40 @@ class RefundService
             return ['status' => 'failed', 'amount' => 0.0];
         }
 
-        DB::transaction(function () use ($donation, $refund, $refundAmount) {
-            $donation->forceFill([
-                'status' => Donation::STATUS_REFUNDED,
-                'refunded_at' => now(),
-                'refund_reference' => $refund['reference'] ?: null,
-                'refund_amount' => $refundAmount,
+        DB::transaction(function () use ($donation, $refund, $refundAmount, $reason, $organizationKey, $feePortion) {
+            $fresh = Donation::whereKey($donation->id)->lockForUpdate()->first() ?? $donation;
+            $alreadyRefunded = round((float) ($fresh->refund_amount ?? 0), 2);
+            $totalRefunded = round($alreadyRefunded + $refundAmount, 2);
+            $feeRetained = round((float) $feePortion, 2);
+
+            $meta = $fresh->metadata ?? [];
+            $meta['refunds'] = array_values(array_merge($meta['refunds'] ?? [], [[
+                'reference' => $refund['reference'] ?: null,
+                'amount' => $refundAmount,
+                'fee_retained' => $feeRetained,
+                'reason' => $reason,
+                'organization_key' => OrganizationPayout::makeKey($organizationKey),
+                'at' => now()->toISOString(),
+            ]]));
+
+            // Donation is fully settled when every cent is either refunded to the
+            // donor or retained as non-refundable gateway fee / already paid out.
+            $totalSettledByRefund = collect($meta['refunds'])->sum(
+                fn ($r) => (float) ($r['amount'] ?? 0) + (float) ($r['fee_retained'] ?? 0)
+            );
+            $fullyRefunded = $totalSettledByRefund >= round((float) $fresh->amount, 2) - self::EPSILON;
+
+            $fresh->forceFill([
+                'status' => $fullyRefunded ? Donation::STATUS_REFUNDED : Donation::STATUS_COMPLETED,
+                'refunded_at' => $fullyRefunded ? now() : $fresh->refunded_at,
+                'refund_reference' => $refund['reference'] ?: $fresh->refund_reference,
+                'refund_amount' => $totalRefunded,
+                'metadata' => $meta,
             ])->save();
+
+            $donation->forceFill($fresh->only([
+                'status', 'refunded_at', 'refund_reference', 'refund_amount', 'metadata',
+            ]));
         });
 
         $this->recordLog($donation, $reason, $actorId, $refundAmount, 'refunded', null);
@@ -202,7 +245,13 @@ class RefundService
         // Append-only ledger: the refund is an explicit offsetting row and the
         // original donation row is marked reversed (never edited away), so the
         // admin transaction feed reconciles.
-        $this->ledger->recordRefund($donation, $refundAmount, $reason, $actorId);
+        $this->ledger->recordRefund(
+            $donation,
+            $refundAmount,
+            $reason,
+            $actorId,
+            OrganizationPayout::makeKey($organizationKey)
+        );
 
         return ['status' => 'refunded', 'amount' => $refundAmount];
     }
@@ -318,6 +367,32 @@ class RefundService
             ->unique('key')
             ->values()
             ->all();
+    }
+
+    /**
+     * Non-refundable gateway fee attributable to a share.
+     *
+     * Policy A: the platform never refunds the incoming processing fee the
+     * gateway keeps. Use the provider-reported capture fee when present;
+     * otherwise fall back to a conservative configured percent.
+     */
+    private function nonRefundableFeeForShare(Donation $donation, float $share): float
+    {
+        $amount = (float) $donation->amount;
+        if ($amount <= self::EPSILON || $share <= self::EPSILON) {
+            return 0.0;
+        }
+
+        $meta = $donation->metadata ?? [];
+        $reportedFee = $meta['gateway_fee'] ?? null;
+        $totalFee = is_numeric($reportedFee)
+            ? (float) $reportedFee
+            : round($amount * ((float) config('donations.refund_fee_fallback_percent', 2.9) / 100), 2);
+
+        $totalFee = max(min($totalFee, $amount), 0.0);
+        $portion = round($totalFee * ($share / $amount), 2);
+
+        return min($portion, $share);
     }
 
     /**

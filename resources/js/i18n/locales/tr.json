@@ -253,7 +253,13 @@
         "distributionStatus": "Dağıtım durumu",
         "distributed": "Dağıtılmış",
         "partiallyDistributed": "Kısmen dağıtılmış",
-        "refunded": "Geri ödeme yapıldı"
+        "refunded": "Geri ödeme yapıldı",
+        "partiallyRefunded": "Kısmen iade edildi",
+        "refundedAmount": "Geri ödeme yapıldı {amount}",
+        "feeRetained": "alıkonan ücret {amount}",
+        "transactionCost": "İşlem maliyeti",
+        "netPayable": "Net borç",
+        "paymentDetails": "Ödeme ayrıntıları"
     },
     "article": {
         "loading": "Makale Yükleniyor",

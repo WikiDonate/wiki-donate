@@ -253,7 +253,13 @@
         "distributionStatus": "Статус розповсюдження",
         "distributed": "Розповсюджується",
         "partiallyDistributed": "Частково поширюється",
-        "refunded": "Повернено"
+        "refunded": "Повернено",
+        "partiallyRefunded": "Частково відшкодовано",
+        "refundedAmount": "Повернено {amount}",
+        "feeRetained": "плата зберігається {amount}",
+        "transactionCost": "Вартість транзакції",
+        "netPayable": "Чиста заборгованість",
+        "paymentDetails": "Платіжні реквізити"
     },
     "article": {
         "loading": "Завантаження статті",

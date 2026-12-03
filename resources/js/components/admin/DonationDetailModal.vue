@@ -90,6 +90,20 @@
                                     :style="{ width: `${item.percentage}%` }"
                                 />
                             </div>
+                            <p v-if="refundForOrg(item)" class="text-[11px] text-amber-600 mt-1">
+                                {{
+                                    t('report.refundedAmount', {
+                                        amount: formatAmount(refundForOrg(item).amount),
+                                    })
+                                }}
+                                <span v-if="refundForOrg(item).fee_retained">
+                                    ({{
+                                        t('report.feeRetained', {
+                                            amount: formatAmount(refundForOrg(item).fee_retained),
+                                        })
+                                    }})
+                                </span>
+                            </p>
                         </div>
                         <p class="text-sm font-semibold text-gray-700 shrink-0">
                             {{ donation.currency || 'USD' }}
@@ -149,10 +163,12 @@
     loadPaymentMethods()
     loadAdminMethods()
 
-    defineProps({
+    defineEmits(['update:modelValue'])
+
+    const props = defineProps({
         modelValue: {
             type: Boolean,
-            default: false,
+            required: true,
         },
         donation: {
             type: Object,
@@ -160,11 +176,24 @@
         },
         formulaUrl: {
             type: String,
-            default: '',
+            default: null,
         },
     })
 
-    defineEmits(['update:modelValue'])
+    const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+    const formatAmount = (amount) => usdFormatter.format(amount || 0)
+
+    const orgKey = (name) =>
+        String(name || '')
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+
+    function refundForOrg(item) {
+        const refunds = props.donation?.refunds || []
+        const key = orgKey(item.organization || item.name)
+        return refunds.find((r) => r.organization_key === key) || null
+    }
 
     function statusVariant(status) {
         if (status === 'completed' || status === 'succeeded') return 'success'

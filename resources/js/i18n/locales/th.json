@@ -253,7 +253,13 @@
         "distributionStatus": "สถานะการจัดจำหน่าย",
         "distributed": "กระจาย",
         "partiallyDistributed": "แจกเป็นบางส่วน",
-        "refunded": "คืนเงินแล้ว"
+        "refunded": "คืนเงินแล้ว",
+        "partiallyRefunded": "คืนเงินบางส่วนแล้ว",
+        "refundedAmount": "คืนเงิน {amount} แล้ว",
+        "feeRetained": "ค่าธรรมเนียมยังคงอยู่ {amount}",
+        "transactionCost": "ต้นทุนการทำธุรกรรม",
+        "netPayable": "เจ้าหนี้สุทธิ",
+        "paymentDetails": "รายละเอียดการชำระเงิน"
     },
     "article": {
         "loading": "กำลังโหลดบทความ",

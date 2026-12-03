@@ -253,7 +253,13 @@
         "distributionStatus": "የስርጭት ሁኔታ",
         "distributed": "ተሰራጭቷል።",
         "partiallyDistributed": "በከፊል ተሰራጭቷል።",
-        "refunded": "ተመላሽ ተደርጓል"
+        "refunded": "ተመላሽ ተደርጓል",
+        "partiallyRefunded": "በከፊል ተመላሽ ተደርጓል",
+        "refundedAmount": "ተመላሽ የተደረገው {amount}",
+        "feeRetained": "ክፍያ {amount} ተይዟል።",
+        "transactionCost": "የግብይት ዋጋ",
+        "netPayable": "የተጣራ የሚከፈል",
+        "paymentDetails": "የክፍያ ዝርዝሮች"
     },
     "article": {
         "loading": "አንቀፅን በመጫን ላይ",

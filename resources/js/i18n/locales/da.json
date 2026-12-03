@@ -253,7 +253,13 @@
         "distributionStatus": "Distributionsstatus",
         "distributed": "Distribueret",
         "partiallyDistributed": "Delvist fordelt",
-        "refunded": "Refunderet"
+        "refunded": "Refunderet",
+        "partiallyRefunded": "Delvist refunderet",
+        "refundedAmount": "Refunderet {amount}",
+        "feeRetained": "gebyr bevares {amount}",
+        "transactionCost": "Transaktionsomkostninger",
+        "netPayable": "Netto betales",
+        "paymentDetails": "Betalingsoplysninger"
     },
     "article": {
         "loading": "Indlæser artikel",

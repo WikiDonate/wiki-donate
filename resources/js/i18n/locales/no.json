@@ -253,7 +253,13 @@
         "distributionStatus": "Distribusjonsstatus",
         "distributed": "Distribuert",
         "partiallyDistributed": "Delvis distribuert",
-        "refunded": "Refundert"
+        "refunded": "Refundert",
+        "partiallyRefunded": "Delvis refundert",
+        "refundedAmount": "Refundert {amount}",
+        "feeRetained": "gebyr beholdes {amount}",
+        "transactionCost": "Transaksjonskostnad",
+        "netPayable": "Netto betalbar",
+        "paymentDetails": "Betalingsdetaljer"
     },
     "article": {
         "loading": "Laster artikkel",

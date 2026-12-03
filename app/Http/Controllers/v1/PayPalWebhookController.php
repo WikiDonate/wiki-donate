@@ -632,6 +632,8 @@ class PayPalWebhookController extends Controller
                 'formula_snapshot' => $formula?->formula,
                 'formula_id' => $pending?->donation_formula_id,
                 'formula_uuid' => $formula?->uuid,
+                'gateway_fee' => $captureData['gateway_fee'] ?? null,
+                'gateway_fee_currency' => $captureData['gateway_fee_currency'] ?? null,
             ],
         ]);
 

@@ -253,7 +253,13 @@
         "distributionStatus": "పంపిణీ స్థితి",
         "distributed": "పంపిణీ చేయబడింది",
         "partiallyDistributed": "పాక్షికంగా పంపిణీ చేయబడింది",
-        "refunded": "వాపసు ఇచ్చారు"
+        "refunded": "వాపసు ఇచ్చారు",
+        "partiallyRefunded": "పాక్షికంగా తిరిగి చెల్లించబడింది",
+        "refundedAmount": "{amount} రీఫండ్ చేయబడింది",
+        "feeRetained": "రుసుము {amount} నిలుపుకుంది",
+        "transactionCost": "లావాదేవీ ఖర్చు",
+        "netPayable": "నికర చెల్లించాలి",
+        "paymentDetails": "చెల్లింపు వివరాలు"
     },
     "article": {
         "loading": "కథనం లోడ్ అవుతోంది",

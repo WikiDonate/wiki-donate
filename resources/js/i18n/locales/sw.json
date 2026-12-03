@@ -253,7 +253,13 @@
         "distributionStatus": "Hali ya usambazaji",
         "distributed": "Imesambazwa",
         "partiallyDistributed": "Imesambazwa kwa kiasi",
-        "refunded": "Imerejeshwa"
+        "refunded": "Imerejeshwa",
+        "partiallyRefunded": "Imerejeshwa kwa kiasi",
+        "refundedAmount": "Imerejeshewa {amount}",
+        "feeRetained": "ada iliyobaki {amount}",
+        "transactionCost": "Gharama ya muamala",
+        "netPayable": "Malipo yote yanalipwa",
+        "paymentDetails": "Maelezo ya malipo"
     },
     "article": {
         "loading": "Inapakia Kifungu",

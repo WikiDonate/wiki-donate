@@ -253,7 +253,13 @@
         "distributionStatus": "配布状況",
         "distributed": "分散型",
         "partiallyDistributed": "一部配布中",
-        "refunded": "返金されました"
+        "refunded": "返金されました",
+        "partiallyRefunded": "一部返金",
+        "refundedAmount": "返金済み {amount}",
+        "feeRetained": "料金保留 {amount}",
+        "transactionCost": "取引コスト",
+        "netPayable": "純支払額",
+        "paymentDetails": "お支払い詳細"
     },
     "article": {
         "loading": "記事を読み込んでいます",
