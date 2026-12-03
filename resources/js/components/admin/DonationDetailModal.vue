@@ -91,9 +91,17 @@
                                 />
                             </div>
                             <p v-if="refundForOrg(item)" class="text-[11px] text-amber-600 mt-1">
-                                {{ t('report.refundedAmount', { amount: formatAmount(refundForOrg(item).amount) }) }}
+                                {{
+                                    t('report.refundedAmount', {
+                                        amount: formatAmount(refundForOrg(item).amount),
+                                    })
+                                }}
                                 <span v-if="refundForOrg(item).fee_retained">
-                                    ({{ t('report.feeRetained', { amount: formatAmount(refundForOrg(item).fee_retained) }) }})
+                                    ({{
+                                        t('report.feeRetained', {
+                                            amount: formatAmount(refundForOrg(item).fee_retained),
+                                        })
+                                    }})
                                 </span>
                             </p>
                         </div>
@@ -154,6 +162,8 @@
 
     loadPaymentMethods()
     loadAdminMethods()
+
+    defineEmits(['update:modelValue'])
 
     const props = defineProps({
         modelValue: {

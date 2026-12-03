@@ -432,4 +432,30 @@ class PaymentReportRegressionTest extends TestCase
         $this->assertSame('distributed', $rows[$covered->id]['distribution_status']);
         $this->assertNull($rows[$unfinished->id]['distribution_status']);
     }
+
+    public function test_admin_donations_filter_by_date_range(): void
+    {
+        $admin = $this->admin();
+        $formula = $this->formula();
+
+        $old = $this->donation([
+            'donation_formula_id' => $formula->id,
+            'gateway_reference' => 'OLD-DONATION',
+        ]);
+        // created_at is not mass assignable, so age the row explicitly.
+        $old->forceFill(['created_at' => now()->subDays(10)])->save();
+
+        $recent = $this->donation([
+            'donation_formula_id' => $formula->id,
+            'gateway_reference' => 'RECENT-DONATION',
+        ]);
+
+        $rows = $this->withHeaders($this->userToken($admin))
+            ->getJson('/api/v1/admin/donations?from='.now()->subDays(3)->toDateString().'&to='.now()->toDateString())
+            ->json('data');
+
+        $ids = collect($rows)->pluck('id');
+        $this->assertTrue($ids->contains($recent->id));
+        $this->assertFalse($ids->contains($old->id));
+    }
 }

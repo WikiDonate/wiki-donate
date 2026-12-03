@@ -159,6 +159,8 @@ class DashboardController extends Controller
                 ->when($request->filled('method'), function ($q) use ($request) {
                     $q->where('payment_method', $request->input('method'));
                 })
+                ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->input('from')))
+                ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->input('to')))
                 ->latest()
                 ->paginate($perPage);
 

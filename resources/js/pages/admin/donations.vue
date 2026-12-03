@@ -14,31 +14,55 @@
                         v-model="searchQuery"
                         :placeholder="t('admin.searchDonorPlaceholder')"
                     />
-                    <div class="flex gap-3 sm:w-auto w-full">
-                        <select
-                            v-model="filterMethod"
-                            class="flex-1 sm:flex-initial px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"
+                    <select
+                        v-model="filterMethod"
+                        class="flex-1 sm:flex-initial px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"
+                    >
+                        <option value="">{{ t('admin.allMethods') }}</option>
+                        <option
+                            v-for="method in allMethods"
+                            :key="method.code"
+                            :value="method.code"
                         >
-                            <option value="">{{ t('admin.allMethods') }}</option>
-                            <option
-                                v-for="method in allMethods"
-                                :key="method.code"
-                                :value="method.code"
-                            >
-                                {{ method.label }}
-                            </option>
-                        </select>
-                        <select
-                            v-model="filterStatus"
-                            class="flex-1 sm:flex-initial px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"
-                        >
-                            <option value="">{{ t('admin.allStatus') }}</option>
-                            <option value="completed">{{ t('admin.completed') }}</option>
-                            <option value="pending">{{ t('report.pending') }}</option>
-                            <option value="refunded">{{ t('report.refunded') }}</option>
-                            <option value="expired">{{ t('admin.expired') }}</option>
-                            <option value="failed">{{ t('admin.failed') }}</option>
-                        </select>
+                            {{ method.label }}
+                        </option>
+                    </select>
+                    <select
+                        v-model="filterStatus"
+                        class="flex-1 sm:flex-initial px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"
+                    >
+                        <option value="">{{ t('admin.allStatus') }}</option>
+                        <option value="completed">{{ t('admin.completed') }}</option>
+                        <option value="pending">{{ t('report.pending') }}</option>
+                        <option value="refunded">{{ t('report.refunded') }}</option>
+                        <option value="expired">{{ t('admin.expired') }}</option>
+                        <option value="failed">{{ t('admin.failed') }}</option>
+                    </select>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="flex-1 w-full sm:w-auto">
+                            <input
+                                v-model="fromDate"
+                                type="date"
+                                :max="toDate || undefined"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                                @keydown="blockDateTyping"
+                            />
+                        </div>
+                        <div class="flex-1 w-full sm:w-auto">
+                            <input
+                                v-model="toDate"
+                                type="date"
+                                :min="fromDate || undefined"
+                                class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                                @keydown="blockDateTyping"
+                            />
+                        </div>
+                        <Button
+                            variant="primary"
+                            :text="t('common.apply')"
+                            width="auto"
+                            @click="loadPage(1)"
+                        />
                     </div>
                 </div>
             </div>
@@ -77,7 +101,11 @@
                                     :text="displayStatusLabel(row)"
                                 />
                                 <span v-if="row.refund_amount" class="text-[11px] text-amber-600">
-                                    {{ t('report.refundedAmount', { amount: formatAmount(row.refund_amount) }) }}
+                                    {{
+                                        t('report.refundedAmount', {
+                                            amount: formatAmount(row.refund_amount),
+                                        })
+                                    }}
                                 </span>
                             </div>
                         </template>
@@ -187,7 +215,8 @@
     const searchQuery = ref('')
     const filterStatus = ref('')
     const filterMethod = ref('')
-    let searchTimeout = null
+    const fromDate = ref('')
+    const toDate = ref('')
 
     const columns = [
         { key: 'date', label: t('admin.date') },
@@ -246,12 +275,18 @@
     const distributionLabel = (status) => t(distributionLabels[status] || 'admin.pending')
 
     const loadPage = async (page = 1) => {
+        if (fromDate.value && toDate.value && fromDate.value > toDate.value) {
+            ;[fromDate.value, toDate.value] = [toDate.value, fromDate.value]
+        }
+
         loading.value = true
         try {
             const params = { page, per_page: 15 }
             if (searchQuery.value.trim()) params.search = searchQuery.value.trim()
             if (filterStatus.value) params.status = filterStatus.value
             if (filterMethod.value) params.method = filterMethod.value
+            if (fromDate.value) params.from = fromDate.value
+            if (toDate.value) params.to = toDate.value
 
             const res = await adminService.getDonations(params)
             if (res.success) {
@@ -265,9 +300,22 @@
         }
     }
 
-    watch([searchQuery, filterStatus, filterMethod], () => {
-        clearTimeout(searchTimeout)
-        searchTimeout = setTimeout(() => loadPage(1), 400)
+    function blockDateTyping(event) {
+        if (!['Tab', 'Escape', 'Shift'].includes(event.key)) {
+            event.preventDefault()
+        }
+    }
+
+    watch(fromDate, (value) => {
+        if (value && toDate.value && value > toDate.value) {
+            toDate.value = value
+        }
+    })
+
+    watch(toDate, (value) => {
+        if (value && fromDate.value && value < fromDate.value) {
+            fromDate.value = value
+        }
     })
 
     onMounted(() => {
