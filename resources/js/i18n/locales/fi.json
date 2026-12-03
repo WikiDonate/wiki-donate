@@ -256,7 +256,10 @@
         "refunded": "Hyvitetty",
         "partiallyRefunded": "Osittain palautettu",
         "refundedAmount": "Hyvitetty {amount}",
-        "feeRetained": "maksu säilytetään {amount}"
+        "feeRetained": "maksu säilytetään {amount}",
+        "transactionCost": "Transaktiokustannukset",
+        "netPayable": "Netto maksettava",
+        "paymentDetails": "Maksutiedot"
     },
     "article": {
         "loading": "Ladataan artikkelia",

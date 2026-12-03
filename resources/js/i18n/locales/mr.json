@@ -256,7 +256,10 @@
         "refunded": "परतावा दिला",
         "partiallyRefunded": "अंशतः परतावा दिला",
         "refundedAmount": "परतावा {amount}",
-        "feeRetained": "शुल्क {amount} राखून ठेवले"
+        "feeRetained": "शुल्क {amount} राखून ठेवले",
+        "transactionCost": "व्यवहार खर्च",
+        "netPayable": "निव्वळ देय",
+        "paymentDetails": "देयक तपशील"
     },
     "article": {
         "loading": "लेख लोड करत आहे",

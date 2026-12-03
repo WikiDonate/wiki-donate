@@ -256,7 +256,10 @@
         "refunded": "Återbetalas",
         "partiallyRefunded": "Återbetalas delvis",
         "refundedAmount": "Återbetald {amount}",
-        "feeRetained": "avgift bibehålls {amount}"
+        "feeRetained": "avgift bibehålls {amount}",
+        "transactionCost": "Transaktionskostnad",
+        "netPayable": "Nettobetalning",
+        "paymentDetails": "Betalningsinformation"
     },
     "article": {
         "loading": "Laddar artikel",

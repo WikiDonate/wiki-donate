@@ -256,7 +256,10 @@
         "refunded": "Возвращено",
         "partiallyRefunded": "Частично возмещено",
         "refundedAmount": "Возвращен {amount}",
-        "feeRetained": "комиссия удержана {amount}"
+        "feeRetained": "комиссия удержана {amount}",
+        "transactionCost": "Стоимость транзакции",
+        "netPayable": "Чистая кредиторская задолженность",
+        "paymentDetails": "Детали оплаты"
     },
     "article": {
         "loading": "Загрузка статьи",

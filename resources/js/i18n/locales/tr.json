@@ -256,7 +256,10 @@
         "refunded": "Geri ödeme yapıldı",
         "partiallyRefunded": "Kısmen iade edildi",
         "refundedAmount": "Geri ödeme yapıldı {amount}",
-        "feeRetained": "alıkonan ücret {amount}"
+        "feeRetained": "alıkonan ücret {amount}",
+        "transactionCost": "İşlem maliyeti",
+        "netPayable": "Net borç",
+        "paymentDetails": "Ödeme ayrıntıları"
     },
     "article": {
         "loading": "Makale Yükleniyor",

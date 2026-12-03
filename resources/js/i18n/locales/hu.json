@@ -256,7 +256,10 @@
         "refunded": "Visszatérítve",
         "partiallyRefunded": "Részben visszafizetve",
         "refundedAmount": "Visszatérítve {amount}",
-        "feeRetained": "visszatartott díj {amount}"
+        "feeRetained": "visszatartott díj {amount}",
+        "transactionCost": "Tranzakciós költség",
+        "netPayable": "Nettó fizetendő",
+        "paymentDetails": "Fizetési részletek"
     },
     "article": {
         "loading": "Cikk betöltése",

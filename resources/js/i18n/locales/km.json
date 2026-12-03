@@ -256,7 +256,10 @@
         "refunded": "សងប្រាក់វិញ។",
         "partiallyRefunded": "បានសងប្រាក់វិញមួយផ្នែក",
         "refundedAmount": "បានសងប្រាក់វិញ {amount}",
-        "feeRetained": "ថ្លៃសេវារក្សាទុក {amount}"
+        "feeRetained": "ថ្លៃសេវារក្សាទុក {amount}",
+        "transactionCost": "តម្លៃប្រតិបត្តិការ",
+        "netPayable": "បង់សុទ្ធ",
+        "paymentDetails": "ព័ត៌មានលម្អិតអំពីការទូទាត់"
     },
     "article": {
         "loading": "កំពុងផ្ទុកអត្ថបទ",

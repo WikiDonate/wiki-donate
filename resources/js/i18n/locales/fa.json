@@ -256,7 +256,10 @@
         "refunded": "بازپرداخت شد",
         "partiallyRefunded": "تا حدی بازپرداخت شد",
         "refundedAmount": "{amount} بازپرداخت شد",
-        "feeRetained": "هزینه حفظ شد {amount}"
+        "feeRetained": "هزینه حفظ شد {amount}",
+        "transactionCost": "هزینه تراکنش",
+        "netPayable": "خالص قابل پرداخت",
+        "paymentDetails": "جزئیات پرداخت"
     },
     "article": {
         "loading": "در حال بارگذاری مقاله",

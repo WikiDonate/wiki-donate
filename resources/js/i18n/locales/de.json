@@ -256,7 +256,10 @@
         "refunded": "Erstattet",
         "partiallyRefunded": "Teilweise erstattet",
         "refundedAmount": "{amount} zurückerstattet",
-        "feeRetained": "Gebühr einbehalten {amount}"
+        "feeRetained": "Gebühr einbehalten {amount}",
+        "transactionCost": "Transaktionskosten",
+        "netPayable": "Netto zahlbar",
+        "paymentDetails": "Zahlungsdetails"
     },
     "article": {
         "loading": "Artikel wird geladen",

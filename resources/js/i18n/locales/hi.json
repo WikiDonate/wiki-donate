@@ -256,7 +256,10 @@
         "refunded": "वापसी की गई है",
         "partiallyRefunded": "आंशिक रूप से वापस कर दिया गया",
         "refundedAmount": "{amount} वापस कर दिया गया",
-        "feeRetained": "शुल्क {amount} बरकरार रखा गया"
+        "feeRetained": "शुल्क {amount} बरकरार रखा गया",
+        "transactionCost": "लेन-देन लागत",
+        "netPayable": "शुद्ध देय",
+        "paymentDetails": "भुगतान विवरण"
     },
     "article": {
         "loading": "आलेख लोड हो रहा है",

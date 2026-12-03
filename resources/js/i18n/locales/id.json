@@ -256,7 +256,10 @@
         "refunded": "Dikembalikan",
         "partiallyRefunded": "Dikembalikan sebagian",
         "refundedAmount": "Dikembalikan {amount}",
-        "feeRetained": "biaya ditahan {amount}"
+        "feeRetained": "biaya ditahan {amount}",
+        "transactionCost": "Biaya transaksi",
+        "netPayable": "Hutang bersih",
+        "paymentDetails": "Detail pembayaran"
     },
     "article": {
         "loading": "Memuat Artikel",

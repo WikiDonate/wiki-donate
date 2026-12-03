@@ -256,7 +256,10 @@
         "refunded": "Vráceno",
         "partiallyRefunded": "Částečně vráceno",
         "refundedAmount": "Vráceno {amount}",
-        "feeRetained": "poplatek zachován {amount}"
+        "feeRetained": "poplatek zachován {amount}",
+        "transactionCost": "Transakční náklady",
+        "netPayable": "Čistá splatná",
+        "paymentDetails": "Platební údaje"
     },
     "article": {
         "loading": "Načítání článku",

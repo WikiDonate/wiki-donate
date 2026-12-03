@@ -256,7 +256,10 @@
         "refunded": "Повернено",
         "partiallyRefunded": "Частково відшкодовано",
         "refundedAmount": "Повернено {amount}",
-        "feeRetained": "плата зберігається {amount}"
+        "feeRetained": "плата зберігається {amount}",
+        "transactionCost": "Вартість транзакції",
+        "netPayable": "Чиста заборгованість",
+        "paymentDetails": "Платіжні реквізити"
     },
     "article": {
         "loading": "Завантаження статті",

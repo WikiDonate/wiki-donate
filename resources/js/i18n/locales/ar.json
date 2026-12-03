@@ -256,7 +256,10 @@
         "refunded": "ردها",
         "partiallyRefunded": "تم ردها جزئيا",
         "refundedAmount": "تم استرداد المبلغ {amount}",
-        "feeRetained": "تم الاحتفاظ بالرسوم {amount}"
+        "feeRetained": "تم الاحتفاظ بالرسوم {amount}",
+        "transactionCost": "تكلفة الصفقة",
+        "netPayable": "صافي الدفع",
+        "paymentDetails": "تفاصيل الدفع"
     },
     "article": {
         "loading": "جارٍ تحميل المقالة",

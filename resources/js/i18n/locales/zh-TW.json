@@ -256,7 +256,10 @@
         "refunded": "已退款",
         "partiallyRefunded": "部分退款",
         "refundedAmount": "已退款 {amount}",
-        "feeRetained": "保留費用 {amount}"
+        "feeRetained": "保留費用 {amount}",
+        "transactionCost": "交易成本",
+        "netPayable": "應付淨額",
+        "paymentDetails": "付款詳情"
     },
     "article": {
         "loading": "載入文章",

@@ -256,7 +256,10 @@
         "refunded": "ተመላሽ ተደርጓል",
         "partiallyRefunded": "በከፊል ተመላሽ ተደርጓል",
         "refundedAmount": "ተመላሽ የተደረገው {amount}",
-        "feeRetained": "ክፍያ {amount} ተይዟል።"
+        "feeRetained": "ክፍያ {amount} ተይዟል።",
+        "transactionCost": "የግብይት ዋጋ",
+        "netPayable": "የተጣራ የሚከፈል",
+        "paymentDetails": "የክፍያ ዝርዝሮች"
     },
     "article": {
         "loading": "አንቀፅን በመጫን ላይ",

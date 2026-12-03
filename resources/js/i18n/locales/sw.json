@@ -256,7 +256,10 @@
         "refunded": "Imerejeshwa",
         "partiallyRefunded": "Imerejeshwa kwa kiasi",
         "refundedAmount": "Imerejeshewa {amount}",
-        "feeRetained": "ada iliyobaki {amount}"
+        "feeRetained": "ada iliyobaki {amount}",
+        "transactionCost": "Gharama ya muamala",
+        "netPayable": "Malipo yote yanalipwa",
+        "paymentDetails": "Maelezo ya malipo"
     },
     "article": {
         "loading": "Inapakia Kifungu",

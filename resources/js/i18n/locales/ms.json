@@ -256,7 +256,10 @@
         "refunded": "Dipulangkan",
         "partiallyRefunded": "Dipulangkan sebahagiannya",
         "refundedAmount": "Dibayar balik {amount}",
-        "feeRetained": "yuran dikekalkan {amount}"
+        "feeRetained": "yuran dikekalkan {amount}",
+        "transactionCost": "Kos transaksi",
+        "netPayable": "Berbayar bersih",
+        "paymentDetails": "Butiran pembayaran"
     },
     "article": {
         "loading": "Memuatkan Artikel",

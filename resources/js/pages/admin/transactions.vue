@@ -85,12 +85,16 @@
                     <input
                         v-model="fromDate"
                         type="date"
+                        :max="toDate || undefined"
                         class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        @keydown="blockDateTyping"
                     />
                     <input
                         v-model="toDate"
                         type="date"
+                        :min="fromDate || undefined"
                         class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                        @keydown="blockDateTyping"
                     />
                     <Button
                         variant="primary"
@@ -225,7 +229,7 @@
 </template>
 
 <script setup>
-    import { onMounted, ref } from 'vue'
+    import { onMounted, ref, watch } from 'vue'
     import { useI18n } from 'vue-i18n'
     import AdminBadge from '~/components/admin/AdminBadge.vue'
     import AdminPageHeader from '~/components/admin/AdminPageHeader.vue'
@@ -371,6 +375,24 @@
             exporting.value = false
         }
     }
+
+    function blockDateTyping(event) {
+        if (!['Tab', 'Escape', 'Shift'].includes(event.key)) {
+            event.preventDefault()
+        }
+    }
+
+    watch(fromDate, (value) => {
+        if (value && toDate.value && value > toDate.value) {
+            toDate.value = value
+        }
+    })
+
+    watch(toDate, (value) => {
+        if (value && fromDate.value && value < fromDate.value) {
+            fromDate.value = value
+        }
+    })
 
     onMounted(() => {
         loadPaymentMethods()

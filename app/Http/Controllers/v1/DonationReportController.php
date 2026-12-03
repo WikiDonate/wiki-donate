@@ -105,12 +105,19 @@ class DonationReportController extends Controller
                 $refundStatus = $donation->status === 'refunded'
                     ? 'full'
                     : ($refundAmount > 0 ? 'partial' : 'none');
+                $gatewayFee = $metadata['gateway_fee'] ?? null;
+                $gatewayFee = is_numeric($gatewayFee) ? round((float) $gatewayFee, 2) : null;
+                $netAmount = $gatewayFee !== null
+                    ? round(max((float) $donation->amount - $gatewayFee, 0), 2)
+                    : null;
 
                 return [
                     'id' => $donation->id,
                     'payment_method' => $donation->paymentMethodCode() ?? 'unknown',
                     'amount' => $donation->amount,
                     'currency' => $donation->currency,
+                    'gateway_fee' => $gatewayFee,
+                    'net_amount' => $netAmount,
                     'status' => $donation->status,
                     'refund_status' => $refundStatus,
                     'refund_amount' => $refundAmount > 0 ? round($refundAmount, 2) : null,

@@ -256,7 +256,10 @@
         "refunded": "Reembolsado",
         "partiallyRefunded": "Parcialmente reembolsado",
         "refundedAmount": "Reembolsado {amount}",
-        "feeRetained": "taxa retida {amount}"
+        "feeRetained": "taxa retida {amount}",
+        "transactionCost": "Custo de transação",
+        "netPayable": "Líquido a pagar",
+        "paymentDetails": "Detalhes de pagamento"
     },
     "article": {
         "loading": "Carregando Artigo",

@@ -37,14 +37,18 @@
                             <input
                                 v-model="fromDate"
                                 type="date"
+                                :max="toDate || undefined"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                                @keydown="blockDateTyping"
                             />
                         </div>
                         <div class="flex-1 w-full sm:w-auto">
                             <input
                                 v-model="toDate"
                                 type="date"
+                                :min="fromDate || undefined"
                                 class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                                @keydown="blockDateTyping"
                             />
                         </div>
                         <Button
@@ -114,21 +118,22 @@
                         />
                     </template>
                     <template #cell-amount="{ row }">
-                        {{ (row.currency || 'USD').toUpperCase() }}
-                        {{ Number(row.amount).toFixed(2) }}
+                        <span class="font-medium text-gray-800">
+                            {{ (row.currency || 'USD').toUpperCase() }}
+                            {{ Number(row.amount).toFixed(2) }}
+                        </span>
                     </template>
                     <template #cell-status="{ row }">
-                        <div class="flex flex-col gap-1">
+                        <div
+                            class="inline-flex w-fit flex-col gap-1"
+                            @mouseenter="showStatusTooltip($event, row)"
+                            @mouseleave="hideStatusTooltip"
+                        >
                             <AdminBadge
                                 :variant="displayStatusVariant(row)"
                                 :text="displayStatusLabel(row)"
+                                class="cursor-help"
                             />
-                            <span
-                                v-if="row.refund_amount"
-                                class="text-[11px] text-amber-600"
-                            >
-                                {{ t('report.refundedAmount', { amount: formatAmount(row.refund_amount) }) }}
-                            </span>
                         </div>
                     </template>
                     <template #cell-distributionStatus="{ row }">
@@ -195,6 +200,51 @@
             :donation="selectedDonation"
             :formula-url="selectedFormulaUrl"
         />
+
+        <div
+            v-if="statusTooltip.visible && statusTooltip.row"
+            class="pointer-events-none fixed z-50 w-56 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-lg"
+            :style="{ top: `${statusTooltip.top}px`, left: `${statusTooltip.left}px` }"
+        >
+            <p class="mb-2 font-semibold text-gray-800">{{ t('report.paymentDetails') }}</p>
+            <div class="flex justify-between gap-3 text-gray-600">
+                <span>{{ t('report.amount') }}</span>
+                <span class="font-medium text-gray-800">{{
+                    formatAmount(statusTooltip.row.amount)
+                }}</span>
+            </div>
+            <div class="mt-1 flex justify-between gap-3 text-gray-600">
+                <span>{{ t('report.transactionCost') }}</span>
+                <span class="font-medium text-amber-600">
+                    {{
+                        statusTooltip.row.gateway_fee !== null &&
+                        statusTooltip.row.gateway_fee !== undefined
+                            ? `−${formatAmount(statusTooltip.row.gateway_fee)}`
+                            : '—'
+                    }}
+                </span>
+            </div>
+            <div class="mt-1 flex justify-between gap-3 text-gray-600">
+                <span>{{ t('report.netPayable') }}</span>
+                <span class="font-medium text-gray-800">
+                    {{
+                        statusTooltip.row.net_amount !== null &&
+                        statusTooltip.row.net_amount !== undefined
+                            ? formatAmount(statusTooltip.row.net_amount)
+                            : '—'
+                    }}
+                </span>
+            </div>
+            <div
+                v-if="statusTooltip.row.refund_amount"
+                class="mt-1 flex justify-between gap-3 text-gray-600"
+            >
+                <span>{{ t('report.refunded') }}</span>
+                <span class="font-medium text-amber-600">{{
+                    formatAmount(statusTooltip.row.refund_amount)
+                }}</span>
+            </div>
+        </div>
     </main>
 </template>
 
@@ -231,6 +281,24 @@
     const selectedDonation = ref(null)
     const selectedFormulaUrl = ref('')
     const showDetail = ref(false)
+
+    const statusTooltip = ref({ visible: false, top: 0, left: 0, row: null })
+
+    function showStatusTooltip(event, row) {
+        const rect = event.currentTarget.getBoundingClientRect()
+        const tooltipWidth = 224
+        const left = Math.min(Math.max(8, rect.left), window.innerWidth - tooltipWidth - 8)
+        statusTooltip.value = {
+            visible: true,
+            top: rect.bottom + 8,
+            left,
+            row,
+        }
+    }
+
+    function hideStatusTooltip() {
+        statusTooltip.value.visible = false
+    }
 
     const columns = [
         { key: 'date', label: t('report.date') },
@@ -301,6 +369,12 @@
     }
 
     const loadPage = async (page = 1) => {
+        // Keep the date range coherent: swap reversed input rather than
+        // silently returning an empty report.
+        if (fromDate.value && toDate.value && fromDate.value > toDate.value) {
+            ;[fromDate.value, toDate.value] = [toDate.value, fromDate.value]
+        }
+
         loading.value = true
         try {
             const params = { page, per_page: 15 }
@@ -322,10 +396,26 @@
         }
     }
 
-    let searchTimeout = null
-    watch([searchQuery, filterStatus], () => {
-        clearTimeout(searchTimeout)
-        searchTimeout = setTimeout(() => loadPage(1), 400)
+    // Date inputs are picker-only: block manual segment editing while keeping
+    // keyboard navigation (Tab/Escape) usable.
+    function blockDateTyping(event) {
+        if (!['Tab', 'Escape', 'Shift'].includes(event.key)) {
+            event.preventDefault()
+        }
+    }
+
+    // Keep the range coherent even when a date is typed by hand (the native
+    // min/max attributes only constrain the picker).
+    watch(fromDate, (value) => {
+        if (value && toDate.value && value > toDate.value) {
+            toDate.value = value
+        }
+    })
+
+    watch(toDate, (value) => {
+        if (value && fromDate.value && value < fromDate.value) {
+            fromDate.value = value
+        }
     })
 
     onMounted(() => {

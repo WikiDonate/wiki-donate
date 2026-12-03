@@ -256,7 +256,10 @@
         "refunded": "Rambursat",
         "partiallyRefunded": "Rambursat parțial",
         "refundedAmount": "Rambursat {amount}",
-        "feeRetained": "taxa reținută {amount}"
+        "feeRetained": "taxa reținută {amount}",
+        "transactionCost": "Costul tranzacției",
+        "netPayable": "Net de plată",
+        "paymentDetails": "Detalii de plată"
     },
     "article": {
         "loading": "Se încarcă articolul",
