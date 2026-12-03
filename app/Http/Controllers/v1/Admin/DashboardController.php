@@ -183,12 +183,22 @@ class DashboardController extends Controller
                         ? 'full'
                         : ($refundAmount > 0 ? 'partial' : 'none');
 
+                    // Gateway fee and the net the platform actually kept: shown
+                    // in the Payment Status hover so admins can reconcile.
+                    $gatewayFee = $donation->metadata['gateway_fee'] ?? null;
+                    $gatewayFee = is_numeric($gatewayFee) ? round((float) $gatewayFee, 2) : null;
+                    $netAmount = $gatewayFee !== null
+                        ? round(max((float) $donation->amount - $gatewayFee, 0), 2)
+                        : null;
+
                     return [
                         'id' => $donation->id,
                         'payment_method' => $donation->paymentMethodCode() ?? 'unknown',
                         'payment_id' => $donation->metadata['payment_id'] ?? $donation->gateway_reference,
                         'amount' => $donation->amount,
                         'currency' => $donation->currency,
+                        'gateway_fee' => $gatewayFee,
+                        'net_amount' => $netAmount,
                         'status' => $donation->status,
                         'refund_status' => $refundStatus,
                         'refund_amount' => $refundAmount > 0 ? round($refundAmount, 2) : null,

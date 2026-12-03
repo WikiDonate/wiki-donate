@@ -297,9 +297,13 @@ class OrganizationPayoutService
      * frozen snapshot (live formula for legacy rows), paid from on-balance
      * payouts (paid + pending, reversed excluded). Returns one label per
      * formula id:
-     *  - `distributed` — payouts cover every owed allocation;
-     *  - `partial`     — some money moved but the formula is not fully paid;
+     *  - `distributed` — every owed allocation is fully covered by payouts;
+     *  - `partial`     — some money moved but at least one allocation is unpaid;
      *  - `pending`     — nothing has been paid out yet.
+     *
+     * Per-allocation, then rolled up: a single unpaid organization keeps the
+     * formula out of `distributed` even when another organization was
+     * over-paid (which the old total-vs-total comparison missed).
      *
      * @param  array<int, int|string>  $formulaIds
      * @return array<int, string> formula id => distributed|partial|pending
@@ -318,20 +322,36 @@ class OrganizationPayoutService
             ->whereIn('donation_formula_id', $formulaIds)
             ->whereIn('status', OrganizationPayout::ON_BALANCE_STATUSES)
             ->whereNull('reversed_at')
-            ->groupBy('donation_formula_id')
-            ->selectRaw('donation_formula_id, SUM(amount) as total')
-            ->pluck('total', 'donation_formula_id');
+            ->groupBy('donation_formula_id', 'organization_key')
+            ->selectRaw('donation_formula_id, organization_key, SUM(amount) as total')
+            ->get()
+            ->groupBy('donation_formula_id');
 
         $statuses = [];
 
         foreach ($basis as $formulaId => $data) {
-            $owed = round(array_sum($data['owed']), 2);
-            $paid = round((float) ($paidSums->get($formulaId) ?? 0), 2);
+            $allocationPaid = collect($paidSums->get($formulaId, collect()))
+                ->keyBy('organization_key');
+
+            $anyPaid = false;
+            $anyUnpaid = false;
+
+            foreach ($data['owed'] as $key => $owed) {
+                $owed = round((float) $owed, 2);
+                $paid = round((float) ($allocationPaid->get($key)?->total ?? 0), 2);
+
+                if ($paid > 0) {
+                    $anyPaid = true;
+                }
+
+                if ($paid + 0.009 < $owed) {
+                    $anyUnpaid = true;
+                }
+            }
 
             $statuses[$formulaId] = match (true) {
-                $owed <= 0 => $paid > 0 ? 'distributed' : 'pending',
-                $paid + 0.009 >= $owed => 'distributed',
-                $paid > 0 => 'partial',
+                $anyUnpaid => $anyPaid ? 'partial' : 'pending',
+                $anyPaid => 'distributed',
                 default => 'pending',
             };
         }

@@ -166,6 +166,24 @@ class DonationDistributionStatusTest extends TestCase
         $this->assertSame('distributed', $this->reportStatus($donor, $donation));
     }
 
+    public function test_overpaid_org_does_not_hide_an_unpaid_org(): void
+    {
+        $donor = User::factory()->create();
+        $formula = $this->formula([
+            ['organization' => 'Org A', 'percentage' => 50],
+            ['organization' => 'Org B', 'percentage' => 50],
+        ]);
+        $donation = $this->donation([
+            'user_id' => $donor->id,
+            'donation_formula_id' => $formula->id,
+            'amount' => 100,
+        ]);
+
+        $this->payout($formula, 'Org A', 150, 'paid');
+
+        $this->assertSame('partial', $this->reportStatus($donor, $donation));
+    }
+
     public function test_non_payable_donations_have_no_distribution_status(): void
     {
         $donor = User::factory()->create();
