@@ -174,19 +174,7 @@
                             <span v-else class="text-xs text-gray-300">—</span>
                         </template>
                         <template #cell-method="{ row }">
-                            <span v-if="row.type !== 'expense'" class="text-xs">{{
-                                methodLabel(row.method)
-                            }}</span>
-                            <template v-else>
-                                <AdminBadge
-                                    :variant="row.payout_type === 'full' ? 'info' : 'amber'"
-                                    :text="
-                                        row.payout_type === 'full'
-                                            ? t('admin.full')
-                                            : t('admin.partial')
-                                    "
-                                />
-                            </template>
+                            <span class="text-xs">{{ methodLabel(row.method) }}</span>
                         </template>
                         <template #cell-status="{ row }">
                             <span class="text-xs text-gray-500">{{ row.status || '—' }}</span>
