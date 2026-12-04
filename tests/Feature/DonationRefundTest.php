@@ -570,6 +570,86 @@ class DonationRefundTest extends TestCase
         )->all());
     }
 
+    public function test_sweep_tops_up_a_partially_refunded_donation(): void
+    {
+        $this->fakeRefundSuccess();
+        config(['donations.refund_after_days' => 7]);
+
+        // A donation that was partially refunded earlier (say an org share was
+        // blocked) but is NOT fully settled must stay eligible for a later sweep
+        // — the old `refund_reference IS NULL` guard permanently excluded it.
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-TOPFUP',
+            'donor_email' => 'donor@example.com',
+            'amount' => 100,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'completed_at' => now()->subDays(30),
+            'refund_amount' => 65,
+            'refund_reference' => 'REFUND-EARLIER',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-TOPUP',
+                'gateway_fee' => 0,
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
+                ],
+                'refunds' => [
+                    ['amount' => 65.0, 'fee_retained' => 0.0, 'organization_key' => 'refund charity', 'reason' => 'earlier'],
+                ],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->sweepOverdueDonations(7);
+
+        $this->assertSame(1, $result['refunded']);
+        $donation->refresh();
+        // Topped up from 65 to the full 100 (the remaining 35 refunded).
+        $this->assertSame('100.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+    }
+
+    public function test_sweep_skips_a_fully_settled_donation(): void
+    {
+        $this->fakeRefundSuccess();
+        config(['donations.refund_after_days' => 7]);
+
+        // Fully settled by an earlier refund + retained fee: amount 100 = 96.02
+        // refunded + 3.98 fee. Must not be touched again.
+        Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-SETTLED',
+            'donor_email' => 'donor@example.com',
+            'amount' => 100,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'completed_at' => now()->subDays(30),
+            'refund_amount' => 96.02,
+            'refund_reference' => 'REFUND-DONE',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-SETTLED',
+                'gateway_fee' => 3.98,
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
+                ],
+                'refunds' => [
+                    ['amount' => 96.02, 'fee_retained' => 3.98, 'organization_key' => 'refund charity', 'reason' => 'done'],
+                ],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->sweepOverdueDonations(7);
+
+        $this->assertSame(0, $result['refunded']);
+        $this->assertSame(0, $result['failed']);
+    }
+
     public function test_policy_a_caps_refund_by_non_refundable_gateway_fee(): void
     {
         $this->fakeRefundSuccess();

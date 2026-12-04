@@ -1386,21 +1386,8 @@ class OrganizationPayoutService
 
                 $share = $amount * ($item['percentage'] / 100);
 
-                // A donation can be partially refunded per-org: subtract amounts
-                // refunded to the donor and the non-refundable gateway fee retained
-                // on that share, so the allocation cannot be refunded or paid twice.
-                $settledForOrg = 0.0;
-                foreach ((array) ($metadata['refunds'] ?? []) as $refund) {
-                    if (is_array($refund)
-                        && ($refund['organization_key'] ?? null) === $key
-                    ) {
-                        $settledForOrg += (float) ($refund['amount'] ?? 0)
-                            + (float) ($refund['fee_retained'] ?? 0);
-                    }
-                }
-
                 $basis[$formulaId]['owed'][$key] = ($basis[$formulaId]['owed'][$key] ?? 0.0)
-                    + max($share - $settledForOrg, 0.0);
+                    + $this->netShareForOrg($metadata, $key, $share);
             }
         }
 
@@ -1411,6 +1398,182 @@ class OrganizationPayoutService
         }
 
         return $basis;
+    }
+
+    /**
+     * A donation's share of one organization, net of anything already settled
+     * for that org (refunded amount + the non-refundable gateway fee retained).
+     *
+     * Shared by the pooled owed basis and the FIFO attribution so the two can
+     * never diverge: a share that was partly refunded must not be counted as
+     * owed (or attributed) twice.
+     */
+    private function netShareForOrg(?array $metadata, string $organizationKey, float $share): float
+    {
+        $settledForOrg = 0.0;
+
+        foreach ((array) ($metadata['refunds'] ?? []) as $refund) {
+            if (is_array($refund)
+                && ($refund['organization_key'] ?? null) === $organizationKey
+            ) {
+                $settledForOrg += (float) ($refund['amount'] ?? 0)
+                    + (float) ($refund['fee_retained'] ?? 0);
+            }
+        }
+
+        return max($share - $settledForOrg, 0.0);
+    }
+
+    /**
+     * FIFO attribution of payouts to donations, per (formula, organization).
+     *
+     * The ledger stores no donation link, so a payout cannot be traced to the
+     * donation that funded it. Instead each organization's payments are applied
+     * to that organization's donations oldest-first (verified/completed order),
+     * which is the only deterministic, defensible rule. This lets a refund ask
+     * "was THIS donation's share actually delivered?" without the pooled
+     * balance falsely reporting a brand-new donation as paid because an
+     * UNRELATED older donation's payouts covered the organization's whole pool.
+     *
+     * Result: [formulaId][organizationKey][donationId] => attributed amount.
+     * Persisted nowhere — derived per call. A later refund can therefore shift
+     * attribution of an earlier payout onto a newer donation; that is accepted.
+     *
+     * @param  Collection<int, int|string>|array<int, int|string>  $formulaIds
+     * @return array<int, array<string, array<int, float>>>
+     */
+    public function fifoPaidAttribution($formulaIds): array
+    {
+        $ids = collect($formulaIds)->map(fn ($id) => (int) $id)->unique()->values();
+
+        $attribution = [];
+
+        foreach ($ids as $formulaId) {
+            $attribution[$formulaId] = $this->fifoAttributionForFormula((int) $formulaId);
+        }
+
+        return $attribution;
+    }
+
+    /**
+     * How much of THIS donation's share of $organizationKey has been covered
+     * by FIFO-attributed payouts.
+     *
+     * @param  array<string, array<int, float>>|null  $attributionByOrg
+     *                                                                   Precomputed [organizationKey][donationId] map for the donation's
+     *                                                                   formula (from fifoPaidAttribution). Pass null to compute it now.
+     */
+    public function paidForDonation(Donation $donation, string $organizationKey, ?array $attributionByOrg = null): float
+    {
+        $key = OrganizationPayout::makeKey($organizationKey);
+
+        $attributionByOrg ??= $this->fifoAttributionForFormula((int) $donation->donation_formula_id);
+
+        return round((float) ($attributionByOrg[$key][$donation->id] ?? 0.0), 2);
+    }
+
+    /**
+     * FIFO attribution for one formula: [organizationKey][donationId] => amount.
+     *
+     * @return array<string, array<int, float>>
+     */
+    private function fifoAttributionForFormula(int $formulaId): array
+    {
+        $formula = DonationFormula::query()->select(['id', 'formula'])->find($formulaId);
+
+        if (! $formula) {
+            return [];
+        }
+
+        $liveItems = [];
+
+        foreach ($this->normalizeItems($formula->formula) as $item) {
+            $liveItems[$item['key']] = $item;
+        }
+
+        // Build each organization's queue of owed units, oldest donation first.
+        // Ordered by created_at (real insertion order), NOT completed_at: a
+        // donation's completed_at can be backdated/edited later, which would
+        // reorder the queue and shift payouts onto the wrong donations. The
+        // tie-break by id keeps the order deterministic for same-instant rows.
+        $queues = [];
+
+        $donations = DB::table('donations')
+            ->where('donation_formula_id', $formulaId)
+            ->where('status', Donation::STATUS_COMPLETED)
+            ->whereRaw('UPPER(currency) = ?', [SupportedCurrency::code()])
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['id', 'amount', 'metadata']);
+
+        foreach ($donations as $row) {
+            $metadata = is_string($row->metadata)
+                ? json_decode($row->metadata, true)
+                : $row->metadata;
+            $snapshot = is_array($metadata) ? ($metadata['formula_snapshot'] ?? null) : null;
+            $fromSnapshot = is_array($snapshot) && $snapshot !== [];
+            $items = $fromSnapshot ? $this->normalizeItems($snapshot) : array_values($liveItems);
+            $amount = (float) $row->amount;
+
+            foreach ($items as $item) {
+                $share = $this->netShareForOrg($metadata, $item['key'], $amount * ($item['percentage'] / 100));
+
+                if ($share <= 0.009) {
+                    continue;
+                }
+
+                $queues[$item['key']][] = [
+                    'donation_id' => (int) $row->id,
+                    'remaining' => $share,
+                ];
+            }
+        }
+
+        // Apply each organization's on-balance payouts to its queue, oldest
+        // donation first. A payout larger than a share spills onto the next
+        // (newer) donation; a payout smaller than a share leaves a remainder for
+        // the next payout. Reversed/failed rows are excluded (off-balance).
+        $attribution = [];
+        $cursors = [];
+
+        $payouts = OrganizationPayout::query()
+            ->where('donation_formula_id', $formulaId)
+            ->whereIn('status', OrganizationPayout::ON_BALANCE_STATUSES)
+            ->whereNull('reversed_at')
+            ->orderByRaw('COALESCE(paid_at, created_at) asc')
+            ->orderBy('id')
+            ->get(['id', 'organization_key', 'amount']);
+
+        foreach ($payouts as $payout) {
+            $key = $payout->organization_key;
+
+            if (! isset($queues[$key]) || $queues[$key] === []) {
+                // Paid to an org with no owed donations (e.g. overpayment, or a
+                // snapshotless legacy row): nothing to attribute against.
+                continue;
+            }
+
+            $left = round((float) $payout->amount, 2);
+            $cursor = $cursors[$key] ?? 0;
+
+            while ($left > 0.009 && $cursor < count($queues[$key])) {
+                $take = min($left, $queues[$key][$cursor]['remaining']);
+                $donationId = $queues[$key][$cursor]['donation_id'];
+
+                $attribution[$key][$donationId] = round(($attribution[$key][$donationId] ?? 0.0) + $take, 2);
+
+                $queues[$key][$cursor]['remaining'] = round($queues[$key][$cursor]['remaining'] - $take, 2);
+                $left = round($left - $take, 2);
+
+                if ($queues[$key][$cursor]['remaining'] <= 0.009) {
+                    $cursor++;
+                }
+            }
+
+            $cursors[$key] = $cursor;
+        }
+
+        return $attribution;
     }
 
     private function normalizeItems(?array $formula): array

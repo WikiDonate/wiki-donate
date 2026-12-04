@@ -117,6 +117,43 @@ class TransactionLedgerTest extends TestCase
         $this->assertSame($original->id, $refund->reverses_transaction_id);
     }
 
+    public function test_a_second_refund_slice_to_the_same_org_posts_a_second_row(): void
+    {
+        $donation = $this->completedDonation(100);
+        $ledger = app(LedgerService::class);
+        $ledger->recordDonation($donation);
+
+        // Same donation + same organization, two distinct provider refs: the
+        // second (top-up) slice must post its own row, not be swallowed by the
+        // old per-(donation, org) dedupe.
+        $ledger->recordRefund($donation, 65.0, 'deadline_exceeded', 0, 'ledger charity', 'REFUND-A');
+        $ledger->recordRefund($donation, 35.0, 'deadline_exceeded', 0, 'ledger charity', 'REFUND-B');
+
+        $rows = Transaction::where('type', Transaction::TYPE_REFUND)
+            ->where('donation_id', $donation->id)
+            ->get();
+
+        $this->assertCount(2, $rows);
+        $this->assertEquals(100.0, (float) $rows->sum('amount'));
+    }
+
+    public function test_a_retried_refund_with_the_same_reference_posts_once(): void
+    {
+        $donation = $this->completedDonation(100);
+        $ledger = app(LedgerService::class);
+        $ledger->recordDonation($donation);
+
+        $ledger->recordRefund($donation, 65.0, 'deadline_exceeded', 0, 'ledger charity', 'REFUND-A');
+        $ledger->recordRefund($donation, 65.0, 'deadline_exceeded', 0, 'ledger charity', 'REFUND-A');
+
+        $this->assertSame(
+            1,
+            Transaction::where('type', Transaction::TYPE_REFUND)
+                ->where('donation_id', $donation->id)
+                ->count()
+        );
+    }
+
     public function test_ledger_rows_are_append_only(): void
     {
         $donation = $this->completedDonation(100);
