@@ -261,10 +261,14 @@ class RefundService
      * admin-configured deadline (donations.refund_after_days).
      *
      * The clock is anchored per donation (completed_at, or created_at for
-     * legacy rows). Only the still-unpaid portion of each donation's org share
-     * is refunded, so this can never pay a donor money an organization already
-     * received. Refunded shares leave `completed`, so the allocation is no
-     * longer payable afterwards (the deadline refund consumes it).
+     * legacy rows). A multi-org donation is refunded as a whole: every share is
+     * returned up to the donation's own refundable remainder (its amount less
+     * the non-refundable gateway fee and anything already refunded), so a
+     * donation split 10/90 still returns its full net and no share is starved
+     * because another org on the formula was processed first. The per
+     * (formula, org) unpaid balance is only a ceiling for a single-org
+     * donation; a multi-org donation's own share is always the smaller,
+     * correct cap.
      *
      * @return array{refunded:int, skipped:int, failed:int, amount:float}
      */
@@ -278,8 +282,7 @@ class RefundService
 
         $cutoff = now()->subDays($days);
 
-        // Completed, USD, not already refunded, past the deadline. Grouped by
-        // (formula, org) below so each allocation spends one shared budget.
+        // Completed, USD, not already refunded, past the deadline.
         $overdue = Donation::query()
             ->where('status', Donation::STATUS_COMPLETED)
             ->whereRaw('UPPER(currency) = ?', [SupportedCurrency::code()])
@@ -294,52 +297,88 @@ class RefundService
 
         $result = ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
 
-        // Budget is per (formula, org): the amount still unpaid for that
-        // allocation, spent down as its donations are refunded.
-        $budgets = [];
-
         foreach ($overdue as $donation) {
-            $snapshot = $this->snapshotItems($donation);
+            $outcome = $this->refundOverdueDonation($donation);
 
-            foreach ($snapshot as $item) {
-                $key = $item['key'];
-                $percentage = (float) $item['percentage'];
-
-                if ($percentage <= 0) {
-                    continue;
-                }
-
-                $budgetKey = $donation->donation_formula_id.'|'.$key;
-                $budgets[$budgetKey] ??= $this->unpaidPortion((int) $donation->donation_formula_id, $key);
-
-                if ($budgets[$budgetKey] <= self::EPSILON) {
-                    continue;
-                }
-
-                $outcome = $this->refundDonationShare(
-                    $donation,
-                    $key,
-                    $percentage,
-                    0,
-                    'deadline_exceeded',
-                    $budgets[$budgetKey]
-                );
-
-                $result[$outcome['status']]++;
-                $result['amount'] += $outcome['amount'];
-                $budgets[$budgetKey] = round($budgets[$budgetKey] - $outcome['amount'], 2);
-
-                // A donation has one refund reference; once refunded, stop
-                // processing its remaining org shares.
-                if ($outcome['status'] === 'refunded') {
-                    break;
-                }
-            }
+            $result[$outcome['status']]++;
+            $result['amount'] += $outcome['amount'];
         }
 
         $result['amount'] = round($result['amount'], 2);
 
         return $result;
+    }
+
+    /**
+     * Refund one overdue donation, returning its full refundable remainder
+     * across all of its organization shares.
+     *
+     * Ordering within a donation never starves a share: the gateway fee is
+     * apportioned per share (Policy A), so each share is refunded its own
+     * net-of-fee amount until the donation is settled. A share that some other
+     * org already had paid out is still capped by that org's unpaid balance —
+     * the one case where the aggregate balance is the right ceiling.
+     *
+     * @return array{status: 'refunded'|'skipped'|'failed', amount: float}
+     */
+    private function refundOverdueDonation(Donation $donation): array
+    {
+        $items = $this->snapshotItems($donation);
+
+        if ($items === []) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        $donationRemaining = round(max((float) $donation->amount - (float) ($donation->refund_amount ?? 0), 0.0), 2);
+
+        if ($donationRemaining <= self::EPSILON) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        $total = 0.0;
+        $refunded = false;
+        $failed = false;
+
+        foreach ($items as $item) {
+            $key = $item['key'];
+            $percentage = (float) $item['percentage'];
+
+            if ($percentage <= 0) {
+                continue;
+            }
+
+            // Cap this share by the donor's still-refundable remainder of the
+            // donation, and by this org's unpaid balance (a share already paid
+            // out must not be returned again).
+            $unpaid = $this->unpaidPortion((int) $donation->donation_formula_id, $key);
+            $outcome = $this->refundDonationShare(
+                $donation,
+                $key,
+                $percentage,
+                0,
+                'deadline_exceeded',
+                $unpaid,
+            );
+
+            if ($outcome['status'] === 'refunded') {
+                $refunded = true;
+            } elseif ($outcome['status'] === 'failed') {
+                $failed = true;
+            }
+
+            $total = round($total + $outcome['amount'], 2);
+
+            // Refresh the in-memory donation so the next share sees the
+            // reduced remainder (refundDonationShare re-reads refund_amount
+            // from the model instance it is handed).
+            $donation = $donation->fresh() ?? $donation;
+        }
+
+        if ($total > self::EPSILON) {
+            return ['status' => 'refunded', 'amount' => $total];
+        }
+
+        return ['status' => $failed ? 'failed' : 'skipped', 'amount' => 0.0];
     }
 
     /**

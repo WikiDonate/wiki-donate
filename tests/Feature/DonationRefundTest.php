@@ -509,6 +509,67 @@ class DonationRefundTest extends TestCase
         $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
     }
 
+    public function test_sweep_refunds_a_multi_org_overdue_donation_across_all_shares(): void
+    {
+        $this->fakeRefundSuccess();
+        config(['donations.refund_after_days' => 7]);
+
+        // The reported bug: a $100 overdue donation split 10/90. One org was
+        // already paid out (unpaid budget $0), the other is still owed. The
+        // sweep must refund the donation's full net (not just the first org's
+        // slice it happened to process) — otherwise the donor loses the 90%.
+        $donation = Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-59',
+            'donor_email' => 'donor@example.com',
+            'amount' => 100,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'completed_at' => now()->subDays(30),
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-59',
+                'gateway_fee' => 3.98,
+                'formula_snapshot' => [
+                    ['organization' => 'Paid Org', 'organization_id' => null, 'percentage' => 10],
+                    ['organization' => 'Unpaid Org', 'organization_id' => null, 'percentage' => 90],
+                ],
+            ],
+        ]);
+
+        // "Paid Org" already received its $10 share, so it has no unpaid budget.
+        OrganizationPayout::create([
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Paid Org',
+            'organization_key' => OrganizationPayout::makeKey('Paid Org'),
+            'amount' => 10,
+            'currency' => 'USD',
+            'type' => 'full',
+            'status' => 'paid',
+            'paid_at' => now(),
+            'actor_id' => $this->admin->id,
+        ]);
+
+        $result = app(RefundService::class)->sweepOverdueDonations(7);
+
+        $donation->refresh();
+        // Only the genuinely unpaid 90% share is refundable ($90 − $3.58 of
+        // its proportional fee = $86.42). The paid 10% share was already
+        // delivered to its org and must NOT be refunded — the old code did
+        // exactly that (refunded the paid org's $9.60 slice and stopped,
+        // leaving the donor's real $86.42 stranded).
+        $this->assertSame(1, $result['refunded']);
+        $this->assertSame('86.42', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
+
+        $refunds = collect($donation->metadata['refunds'] ?? []);
+        $this->assertSame(['Unpaid Org'], $refunds->pluck('organization_key')->map(
+            fn ($k) => OrganizationPayout::makeKey('Unpaid Org') === $k ? 'Unpaid Org' : $k
+        )->all());
+    }
+
     public function test_policy_a_caps_refund_by_non_refundable_gateway_fee(): void
     {
         $this->fakeRefundSuccess();
