@@ -89,7 +89,8 @@ class LedgerService
         float $amount,
         string $reason,
         int $actorId = 0,
-        ?string $organizationKey = null
+        ?string $organizationKey = null,
+        ?string $reference = null
     ): ?Transaction {
         $query = Transaction::query()
             ->where('type', Transaction::TYPE_REFUND)
@@ -99,11 +100,21 @@ class LedgerService
             $query->where('organization_key', $organizationKey);
         }
 
+        // The provider reference identifies a single slice: a donation can be
+        // refunded more than once for the SAME organization (an initial share,
+        // then a top-up), and each slice has its own reference. Deduping on the
+        // reference keeps each slice's row while still refusing to double-post a
+        // retried call. Without a reference, fall back to the per-(donation,org)
+        // guard so an ambiguous retry cannot duplicate.
+        if ($reference !== null && $reference !== '') {
+            $query->where('reference', $reference);
+        }
+
         if ($query->exists()) {
             return null;
         }
 
-        return DB::transaction(function () use ($donation, $amount, $reason, $actorId, $organizationKey) {
+        return DB::transaction(function () use ($donation, $amount, $reason, $actorId, $organizationKey, $reference) {
             $original = Transaction::query()
                 ->where('type', Transaction::TYPE_DONATION)
                 ->where('donation_id', $donation->id)
@@ -120,6 +131,7 @@ class LedgerService
                 'donor_name' => $donation->donor_name,
                 'donor_email' => $donation->donor_email,
                 'reason' => $reason,
+                'reference' => $reference,
                 'reverses_transaction_id' => $original?->id,
                 'actor_id' => $actorId ?: null,
                 'actor_role' => $actorId ? 'Admin' : 'System',

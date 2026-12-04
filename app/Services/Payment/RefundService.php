@@ -82,10 +82,12 @@ class RefundService
             ->orderBy('id')
             ->get();
 
-        // The most that may be refunded across all donations is the
-        // organization's still-unpaid balance. We spend this budget down as we
-        // refund, so the sum of refunds can never exceed what was actually
-        // collected-but-undelivered.
+        // Per-donation FIFO attribution: each donation may only be refunded for
+        // the part of its $key share this donation was NOT yet paid for. The
+        // organization's pooled unpaid balance is kept as an aggregate safety
+        // cap, so the sum of refunds can never exceed what was
+        // collected-but-undelivered even if attribution drifts.
+        $attributionByOrg = $this->payouts->fifoPaidAttribution([$formulaId])[$formulaId] ?? [];
         $unpaidBudget = $this->unpaidPortion($formulaId, $key);
 
         $result = ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
@@ -97,13 +99,17 @@ class RefundService
                 continue;
             }
 
+            $share = round((float) $donation->amount * ($percentage / 100), 2);
+            $paidForThisDonation = round((float) ($attributionByOrg[$key][$donation->id] ?? 0.0), 2);
+            $perDonationUnpaid = round(max($share - $paidForThisDonation, 0.0), 2);
+
             $outcome = $this->refundDonationShare(
                 $donation,
                 $key,
                 $percentage,
                 $actorId,
                 $reason,
-                $unpaidBudget
+                min($perDonationUnpaid, $unpaidBudget)
             );
 
             $result[$outcome['status']]++;
@@ -122,7 +128,7 @@ class RefundService
      * @param  float  $unpaidBudget  remaining unpaid allocation across all
      *                               donations, passed in so the sum of refunds
      *                               cannot exceed what was collected-but-undelivered
-     * @return array{status: refunded|skipped|failed, amount: float}
+     * @return array{status: 'refunded'|'skipped'|'failed', amount: float}
      */
     public function refundDonationShare(
         Donation $donation,
@@ -147,12 +153,16 @@ class RefundService
             return ['status' => 'skipped', 'amount' => 0.0];
         }
 
-        // Never refund more of an organization's allocation than is still
-        // unpaid. When a budget is supplied (batch refund) it is the running
-        // remainder; otherwise fall back to the org's live unpaid balance. This
-        // is the single guard that keeps a refund from driving the ledger
-        // negative.
-        $unpaid = $unpaidBudget ?? $this->unpaidPortion($donation->donation_formula_id, $organizationKey);
+        // Never refund more of this donation's share than is still unpaid. When
+        // a budget is supplied (batch/sweep paths, already per-donation) it is
+        // the running remainder; otherwise fall back to THIS donation's share
+        // minus what it was actually paid (FIFO), so an org paid for other
+        // donations cannot make this one look delivered. This is the single
+        // guard that keeps a refund from driving the ledger negative.
+        $unpaid = $unpaidBudget ?? round(max(
+            $share - $this->payouts->paidForDonation($donation, $organizationKey),
+            0.0
+        ), 2);
 
         if ($unpaid <= self::EPSILON) {
             return ['status' => 'skipped', 'amount' => 0.0];
@@ -250,7 +260,8 @@ class RefundService
             $refundAmount,
             $reason,
             $actorId,
-            OrganizationPayout::makeKey($organizationKey)
+            OrganizationPayout::makeKey($organizationKey),
+            $refund['reference'] ?: null
         );
 
         return ['status' => 'refunded', 'amount' => $refundAmount];
@@ -261,10 +272,14 @@ class RefundService
      * admin-configured deadline (donations.refund_after_days).
      *
      * The clock is anchored per donation (completed_at, or created_at for
-     * legacy rows). Only the still-unpaid portion of each donation's org share
-     * is refunded, so this can never pay a donor money an organization already
-     * received. Refunded shares leave `completed`, so the allocation is no
-     * longer payable afterwards (the deadline refund consumes it).
+     * legacy rows). A multi-org donation is refunded as a whole: every share is
+     * returned up to the donation's own refundable remainder (its amount less
+     * the non-refundable gateway fee and anything already refunded), so a
+     * donation split 10/90 still returns its full net and no share is starved
+     * because another org on the formula was processed first. The per
+     * (formula, org) unpaid balance is only a ceiling for a single-org
+     * donation; a multi-org donation's own share is always the smaller,
+     * correct cap.
      *
      * @return array{refunded:int, skipped:int, failed:int, amount:float}
      */
@@ -278,68 +293,152 @@ class RefundService
 
         $cutoff = now()->subDays($days);
 
-        // Completed, USD, not already refunded, past the deadline. Grouped by
-        // (formula, org) below so each allocation spends one shared budget.
+        // Completed, USD, past the deadline. A partially-refunded donation
+        // (refund_amount below its amount) stays eligible so a later sweep can
+        // top it up; only fully-settled rows are excluded. The exact settlement
+        // test (refunded + retained fee >= amount) needs the JSON fee totals, so
+        // it is applied in PHP below.
         $overdue = Donation::query()
             ->where('status', Donation::STATUS_COMPLETED)
             ->whereRaw('UPPER(currency) = ?', [SupportedCurrency::code()])
-            ->whereNull('refund_reference')
+            ->where(function ($q) {
+                $q->whereNull('refund_amount')
+                    ->orWhereColumn('refund_amount', '<', 'amount');
+            })
             ->where(function ($q) use ($cutoff) {
                 $q->where('completed_at', '<=', $cutoff)
                     ->orWhere(fn ($q2) => $q2->whereNull('completed_at')
                         ->where('created_at', '<=', $cutoff));
             })
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->reject(fn (Donation $donation) => $this->isFullySettled($donation))
+            ->values();
 
         $result = ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
 
-        // Budget is per (formula, org): the amount still unpaid for that
-        // allocation, spent down as its donations are refunded.
-        $budgets = [];
+        // Attribute payouts to donations once per formula (oldest-first), so the
+        // per-share refund ceiling reflects what THIS donation was actually paid,
+        // not the organization's pooled total. Built before the loop so the
+        // sweep does not query per donation/share.
+        $attribution = $this->payouts->fifoPaidAttribution(
+            $overdue->pluck('donation_formula_id')->filter()->unique()->values()
+        );
 
         foreach ($overdue as $donation) {
-            $snapshot = $this->snapshotItems($donation);
+            $outcome = $this->refundOverdueDonation(
+                $donation,
+                $attribution[(int) $donation->donation_formula_id] ?? []
+            );
 
-            foreach ($snapshot as $item) {
-                $key = $item['key'];
-                $percentage = (float) $item['percentage'];
-
-                if ($percentage <= 0) {
-                    continue;
-                }
-
-                $budgetKey = $donation->donation_formula_id.'|'.$key;
-                $budgets[$budgetKey] ??= $this->unpaidPortion((int) $donation->donation_formula_id, $key);
-
-                if ($budgets[$budgetKey] <= self::EPSILON) {
-                    continue;
-                }
-
-                $outcome = $this->refundDonationShare(
-                    $donation,
-                    $key,
-                    $percentage,
-                    0,
-                    'deadline_exceeded',
-                    $budgets[$budgetKey]
-                );
-
-                $result[$outcome['status']]++;
-                $result['amount'] += $outcome['amount'];
-                $budgets[$budgetKey] = round($budgets[$budgetKey] - $outcome['amount'], 2);
-
-                // A donation has one refund reference; once refunded, stop
-                // processing its remaining org shares.
-                if ($outcome['status'] === 'refunded') {
-                    break;
-                }
-            }
+            $result[$outcome['status']]++;
+            $result['amount'] += $outcome['amount'];
         }
 
         $result['amount'] = round($result['amount'], 2);
 
         return $result;
+    }
+
+    /**
+     * Refund one overdue donation, returning its full refundable remainder
+     * across all of its organization shares.
+     *
+     * Ordering within a donation never starves a share: the gateway fee is
+     * apportioned per share (Policy A), so each share is refunded its own
+     * net-of-fee amount until the donation is settled. A share this donation
+     * was already paid for is excluded via per-donation FIFO attribution, so an
+     * organization that was paid for OTHER donations cannot make this donation
+     * look delivered.
+     *
+     * @param  array<string, array<int, float>>  $attributionByOrg
+     *                                                              [organizationKey][donationId] => amount already paid for this
+     *                                                              donation, from OrganizationPayoutService::fifoPaidAttribution().
+     * @return array{status: 'refunded'|'skipped'|'failed', amount: float}
+     */
+    private function refundOverdueDonation(Donation $donation, array $attributionByOrg = []): array
+    {
+        $items = $this->snapshotItems($donation);
+
+        if ($items === []) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        $donationRemaining = round(max((float) $donation->amount - (float) ($donation->refund_amount ?? 0), 0.0), 2);
+
+        if ($donationRemaining <= self::EPSILON) {
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
+
+        $total = 0.0;
+        $refunded = false;
+        $failed = false;
+
+        foreach ($items as $item) {
+            $key = $item['key'];
+            $percentage = (float) $item['percentage'];
+
+            if ($percentage <= 0) {
+                continue;
+            }
+
+            // Cap this share by the donor's still-refundable remainder of the
+            // donation, and by what THIS donation was NOT yet paid for (FIFO
+            // attribution) — a share already delivered to the org must not be
+            // returned again, and an org paid for other donations must not make
+            // this one look delivered.
+            $share = round((float) $donation->amount * ($percentage / 100), 2);
+            $paidForThisDonation = round((float) ($attributionByOrg[$key][$donation->id] ?? 0.0), 2);
+            $unpaid = round(max($share - $paidForThisDonation, 0.0), 2);
+
+            $outcome = $this->refundDonationShare(
+                $donation,
+                $key,
+                $percentage,
+                0,
+                'deadline_exceeded',
+                $unpaid,
+            );
+
+            if ($outcome['status'] === 'refunded') {
+                $refunded = true;
+            } elseif ($outcome['status'] === 'failed') {
+                $failed = true;
+            }
+
+            $total = round($total + $outcome['amount'], 2);
+
+            // Refresh the in-memory donation so the next share sees the
+            // reduced remainder (refundDonationShare re-reads refund_amount
+            // from the model instance it is handed).
+            $donation = $donation->fresh() ?? $donation;
+        }
+
+        if ($total > self::EPSILON) {
+            return ['status' => 'refunded', 'amount' => $total];
+        }
+
+        return ['status' => $failed ? 'failed' : 'skipped', 'amount' => 0.0];
+    }
+
+    /**
+     * Whether the donation is fully settled: every cent is either refunded to
+     * the donor or retained as a non-refundable fee. Mirrors the settlement
+     * rule in refundDonationShare() so the sweep's candidate set matches what
+     * that method would consider "nothing left to refund".
+     */
+    private function isFullySettled(Donation $donation): bool
+    {
+        $settled = 0.0;
+
+        foreach ((array) ($donation->metadata['refunds'] ?? []) as $refund) {
+            if (is_array($refund)) {
+                $settled += (float) ($refund['amount'] ?? 0)
+                    + (float) ($refund['fee_retained'] ?? 0);
+            }
+        }
+
+        return $settled >= round((float) $donation->amount, 2) - self::EPSILON;
     }
 
     /**

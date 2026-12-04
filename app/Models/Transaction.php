@@ -54,6 +54,7 @@ class Transaction extends Model
         'actor_id',
         'actor_role',
         'note',
+        'reference',
         'occurred_at',
     ];
 
