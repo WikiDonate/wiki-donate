@@ -47,33 +47,17 @@ class RefundService
      * Refund every donor whose share of $organizationKey on $formulaId was
      * collected but never (fully) paid out.
      *
+     * The percentage is taken from each donation's FROZEN `formula_snapshot`,
+     * never the current formula: editing the formula (or removing the
+     * organization from it) after a donation must not shrink what that
+     * donation actually allocated to the organization. The deadline sweep
+     * already works from the snapshot; this path must agree with it.
+     *
      * @return array{refunded:int, skipped:int, failed:int, amount:float}
      */
     public function refundBlockedAllocation(int $formulaId, string $organizationKey, int $actorId = 0, string $reason = 'payout_blocked'): array
     {
-        $formula = DonationFormula::whereKey($formulaId)->first();
-
-        if (! $formula) {
-            return ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
-        }
-
         $key = OrganizationPayout::makeKey($organizationKey);
-        $match = collect($formula->formula ?? [])->first(
-            fn ($row) => is_array($row)
-                && isset($row['organization'])
-                && OrganizationPayout::makeKey((string) $row['organization']) === $key
-        );
-
-        if (! $match) {
-            return ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
-        }
-
-        $percentage = (float) ($match['percentage'] ?? 0);
-        $organizationId = isset($match['organization_id']) ? (int) $match['organization_id'] : null;
-
-        if ($percentage <= 0) {
-            return ['refunded' => 0, 'skipped' => 0, 'failed' => 0, 'amount' => 0.0];
-        }
 
         $donations = Donation::query()
             ->where('donation_formula_id', $formulaId)
@@ -99,9 +83,30 @@ class RefundService
                 continue;
             }
 
+            // This donation's allocation to the organization, from its frozen
+            // snapshot (the live formula is only the fallback for legacy rows
+            // without one). An org removed from the live formula is still
+            // found here.
+            $item = collect($this->snapshotItems($donation))->firstWhere('key', $key);
+
+            if (! $item || (float) $item['percentage'] <= 0) {
+                $result['skipped']++;
+
+                continue;
+            }
+
+            $percentage = (float) $item['percentage'];
+
             $share = round((float) $donation->amount * ($percentage / 100), 2);
             $paidForThisDonation = round((float) ($attributionByOrg[$key][$donation->id] ?? 0.0), 2);
-            $perDonationUnpaid = round(max($share - $paidForThisDonation, 0.0), 2);
+            // Also subtract what was already refunded for this share, so a
+            // donation that was partially paid AND partially refunded is not
+            // refunded a second time.
+            $refundedForOrg = $this->settledForOrg($donation, $key);
+            $perDonationUnpaid = round(
+                max($share - $paidForThisDonation - $refundedForOrg, 0.0),
+                2
+            );
 
             $outcome = $this->refundDonationShare(
                 $donation,
@@ -389,7 +394,14 @@ class RefundService
             // this one look delivered.
             $share = round((float) $donation->amount * ($percentage / 100), 2);
             $paidForThisDonation = round((float) ($attributionByOrg[$key][$donation->id] ?? 0.0), 2);
-            $unpaid = round(max($share - $paidForThisDonation, 0.0), 2);
+            // Subtract what was already refunded for this share too. Without
+            // this, a donation that was partially PAID and partially refunded
+            // would be refunded again by the sweep (paid + refunded > amount).
+            $refundedForOrg = $this->settledForOrg($donation, $key);
+            $unpaid = round(
+                max($share - $paidForThisDonation - $refundedForOrg, 0.0),
+                2
+            );
 
             $outcome = $this->refundDonationShare(
                 $donation,
@@ -466,6 +478,32 @@ class RefundService
             ->unique('key')
             ->values()
             ->all();
+    }
+
+    /**
+     * Amount already settled to the donor for ONE organization share: the
+     * refunded amount plus the retained fee, read from the donation's refund
+     * metadata.
+     *
+     * Mirrors OrganizationPayoutService::netShareForOrg() so the refund and
+     * balance math subtract the same settled amount. This is what stops a
+     * partially paid + partially refunded share being refunded again.
+     */
+    private function settledForOrg(Donation $donation, string $organizationKey): float
+    {
+        $key = OrganizationPayout::makeKey($organizationKey);
+        $settled = 0.0;
+
+        foreach ((array) ($donation->metadata['refunds'] ?? []) as $refund) {
+            if (! is_array($refund) || ($refund['organization_key'] ?? null) !== $key) {
+                continue;
+            }
+
+            $settled += (float) ($refund['amount'] ?? 0)
+                + (float) ($refund['fee_retained'] ?? 0);
+        }
+
+        return round($settled, 2);
     }
 
     /**
