@@ -14,6 +14,7 @@ use App\Services\Payment\RefundService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -94,6 +95,50 @@ class DonationRefundTest extends TestCase
                     ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => $percentage],
                 ],
             ],
+        ]);
+    }
+
+    /**
+     * A donation whose frozen snapshot splits $amount between "Refund Charity"
+     * ($percentage) and "Other Charity" (the remainder). Used to prove refunds
+     * follow the snapshot for any percentage.
+     */
+    private function splitDonation(float $amount, int $percentage): Donation
+    {
+        return Donation::create([
+            'uuid' => (string) Str::uuid(),
+            'donation_formula_id' => $this->formula->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'ORDER-'.uniqid(),
+            'donor_email' => 'donor@example.com',
+            'amount' => $amount,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'metadata' => [
+                'source' => 'paypal',
+                'payment_id' => 'CAP-'.uniqid(),
+                'gateway_fee' => 0,
+                'formula_snapshot' => [
+                    ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => $percentage],
+                    ['organization' => 'Other Charity', 'organization_id' => null, 'percentage' => 100 - $percentage],
+                ],
+            ],
+        ]);
+    }
+
+    /** Record an on-balance payout that the refund flow must treat as paid. */
+    private function recordPayout(float $amount, string $status = 'paid'): OrganizationPayout
+    {
+        return OrganizationPayout::create([
+            'donation_formula_id' => $this->formula->id,
+            'organization_name' => 'Refund Charity',
+            'organization_key' => OrganizationPayout::makeKey('Refund Charity'),
+            'amount' => $amount,
+            'currency' => 'USD',
+            'type' => 'partial',
+            'status' => $status,
+            'paid_at' => $status === 'paid' ? now() : null,
+            'actor_id' => $this->admin->id,
         ]);
     }
 
@@ -219,6 +264,205 @@ class DonationRefundTest extends TestCase
         // to Other Charity, so the donation must remain completed (not fully refunded).
         $this->assertSame('50.00', (string) $donation->refund_amount);
         $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
+    }
+
+    /**
+     * The blocked-refund path must use the donation's frozen allocation, not
+     * the formula as it looks today. Editing a 100% org down to 50% later must
+     * not halve a donor's refund (the regression reported as "refunded 50%
+     * instead of 100%").
+     */
+    public function test_blocked_refund_uses_donation_snapshot_not_the_live_formula(): void
+    {
+        $this->fakeRefundSuccess();
+
+        // Collected while the org was 100% of the formula.
+        $donation = $this->completedDonation(100);
+
+        // Formula is edited afterwards to 50/50.
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 50],
+                ['organization' => 'Other Charity', 'organization_id' => null, 'percentage' => 50],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $donation->refresh();
+        $this->assertSame(1, $result['refunded']);
+        $this->assertSame('100.00', (string) $donation->refund_amount);
+        $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
+    }
+
+    /**
+     * An organization removed from the live formula after the donation must
+     * still be refunded from the donation's snapshot (previously it returned
+     * zero because the live formula no longer had the row).
+     */
+    public function test_blocked_refund_still_refunds_an_org_removed_from_the_live_formula(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->completedDonation(100);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Other Charity', 'organization_id' => null, 'percentage' => 100],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $donation->refresh();
+        $this->assertSame(1, $result['refunded']);
+        $this->assertSame('100.00', (string) $donation->refund_amount);
+    }
+
+    /**
+     * Any snapshot percentage is honored — a later formula edit (higher or
+     * lower) must never change the refund. Includes cases where the live
+     * percentage is HIGHER than the snapshot, which the old live-formula code
+     * would have over-refunded.
+     */
+    #[DataProvider('snapshotPercentageProvider')]
+    public function test_blocked_refund_honors_any_snapshot_percentage(
+        float $amount,
+        int $snapshotPercentage,
+        int $livePercentage,
+        string $expectedRefund
+    ): void {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->splitDonation($amount, $snapshotPercentage);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => $livePercentage],
+                ['organization' => 'Other Charity', 'organization_id' => null, 'percentage' => 100 - $livePercentage],
+            ],
+        ]);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $donation->refresh();
+        $this->assertSame(1, $result['refunded']);
+        $this->assertSame($expectedRefund, (string) $donation->refund_amount);
+    }
+
+    /**
+     * @return array<string, array{0: float, 1: int, 2: int, 3: string}>
+     */
+    public static function snapshotPercentageProvider(): array
+    {
+        return [
+            '10% snapshot, live 90%' => [100.0, 10, 90, '10.00'],
+            '25% snapshot, live 50%' => [100.0, 25, 50, '25.00'],
+            '33% snapshot, live 100%' => [90.0, 33, 100, '29.70'],
+            '50% snapshot, live 100%' => [100.0, 50, 100, '50.00'],
+            '75% snapshot, live 25%' => [100.0, 75, 25, '75.00'],
+            '90% snapshot, live 10%' => [100.0, 90, 10, '90.00'],
+        ];
+    }
+
+    /**
+     * If the organization was already partially paid, a later blocked refund
+     * must return only the UNPAID remainder — never the already-delivered part.
+     * 100 donation, 40 already paid -> 60 refunded.
+     */
+    public function test_blocked_refund_after_a_partial_payout_refunds_only_the_unpaid_remainder(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->completedDonation(100);
+        $this->recordPayout(40);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $donation->refresh();
+        $this->assertSame(1, $result['refunded']);
+        $this->assertSame('60.00', (string) $donation->refund_amount);
+        // 60 of 100 returned: the donation is not fully refunded.
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
+    }
+
+    /** A fully-paid allocation has nothing left to refund. */
+    public function test_blocked_refund_refunds_nothing_when_the_allocation_is_fully_paid(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->completedDonation(100);
+        $this->recordPayout(100);
+
+        $result = app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $donation->refresh();
+        $this->assertSame(0, $result['refunded']);
+        $this->assertNull($donation->refund_amount);
+        $this->assertSame(Donation::STATUS_COMPLETED, $donation->status);
+    }
+
+    /**
+     * A pooled partial payout is attributed to the oldest donation first, so
+     * only the donation(s) it did NOT fully cover are refunded.
+     * Two 100 donations, 150 paid -> first is fully paid (refund 0), second
+     * has 50 left (refund 50).
+     */
+    public function test_blocked_refund_attributes_a_partial_payout_to_the_oldest_donation_first(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $first = $this->completedDonation(100, 100, 'CAP-FIRST');
+        $second = $this->completedDonation(100, 100, 'CAP-SECOND');
+        $this->recordPayout(150);
+
+        app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $first->refresh();
+        $second->refresh();
+
+        $this->assertEquals(0.0, (float) ($first->refund_amount ?? 0));
+        $this->assertSame('50.00', (string) $second->refund_amount);
+    }
+
+    /** Same rule for a split share: 50 owed, 20 paid -> 30 refunded. */
+    public function test_blocked_refund_of_a_split_share_after_partial_payout_refunds_the_remainder(): void
+    {
+        $this->fakeRefundSuccess();
+
+        $donation = $this->splitDonation(100, 50); // Refund Charity = 50
+        $this->recordPayout(20);
+
+        app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+
+        $donation->refresh();
+        $this->assertSame('30.00', (string) $donation->refund_amount);
+    }
+
+    /**
+     * After a partial payout (40) and a blocked refund of the unpaid remainder
+     * (60), the deadline sweep must NOT refund anything again: 40 delivered +
+     * 60 refunded already equals the donation.
+     */
+    public function test_sweep_does_not_refund_again_after_a_partial_payout_and_partial_refund(): void
+    {
+        $this->fakeRefundSuccess();
+        config(['donations.refund_after_days' => 7]);
+
+        $donation = $this->completedDonation(100);
+        $this->recordPayout(40);
+
+        app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+        $donation->refresh();
+        $this->assertSame('60.00', (string) $donation->refund_amount);
+
+        // Make it eligible for the deadline sweep.
+        $donation->forceFill(['completed_at' => now()->subDays(30)])->save();
+
+        app(RefundService::class)->sweepOverdueDonations(7);
+
+        $donation->refresh();
+        $this->assertSame('60.00', (string) $donation->refund_amount);
     }
 
     public function test_ambiguous_provider_error_leaves_donation_completed(): void
