@@ -198,8 +198,8 @@ class PayPalWebhookController extends Controller
     /**
      * Handle batch-level payout events (`batch:<STATUS>`).
      *
-     * The per-item truth lives on each payout item (PAYOUTS-ITEM webhooks or
-     * polling), so batch events only reconcile rows whose item id we hold.
+     * Per-item truth lives on the payout item (PAYOUTS-ITEM webhook or polling);
+     * batch events also carry the batch fee, captured here for single-item batches.
      */
     protected function handlePayoutBatchEvent(array $event, string $normalized): void
     {
@@ -226,7 +226,17 @@ class PayPalWebhookController extends Controller
 
         $rows = OrganizationPayout::where('payout_batch_id', $batchId)->get();
 
+        // `batch_header.fees` is a whole-batch total, so only attribute it to a
+        // row when the batch holds a single payment (multi-item batches rely on
+        // the exact per-item fee from the PAYOUTS-ITEM webhook or payouts:sync).
+        $batchFee = $resource['batch_header']['fees'] ?? null;
+        $singlePaymentBatch = (int) ($resource['batch_header']['payments'] ?? 0) <= 1;
+
         foreach ($rows as $payout) {
+            if ($batchFee !== null && $singlePaymentBatch) {
+                app(OrganizationPayoutService::class)->applyProviderFee($payout, (array) $batchFee);
+            }
+
             // A batch-level DENIED is definitive: the batch never processed.
             if ($batchStatus === 'DENIED' || ($status === 'DENIED')) {
                 $this->markPayoutFailed($payout, 'PayPal denied the payout batch: '.mb_substr((string) ($resource['errors']['message'] ?? 'batch was denied'), 0, 1000));
