@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // LOCAL DEV ONLY: trust the loopback reverse proxy
+        if (env('APP_ENV', 'production') === 'local') {
+            $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        }
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
         ]);
