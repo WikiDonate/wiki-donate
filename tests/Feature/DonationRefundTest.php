@@ -144,17 +144,24 @@ class DonationRefundTest extends TestCase
 
     private function fakeRefundSuccess(): void
     {
+        // Fresh refund id per call; a fixed id looks like a retry.
+        $refundCount = 0;
+
         Http::fake([
             '*/v1/oauth2/token' => Http::response([
                 'access_token' => 'fake-token',
                 'expires_in' => 3600,
                 'token_type' => 'Bearer',
             ]),
-            '*/v2/payments/captures/*/refund' => Http::response([
-                'id' => 'REFUND-1',
-                'status' => 'COMPLETED',
-                'amount' => ['value' => '100.00', 'currency_code' => 'USD'],
-            ]),
+            '*/v2/payments/captures/*/refund' => function () use (&$refundCount) {
+                $refundCount++;
+
+                return Http::response([
+                    'id' => 'REFUND-'.$refundCount,
+                    'status' => 'COMPLETED',
+                    'amount' => ['value' => '100.00', 'currency_code' => 'USD'],
+                ]);
+            },
         ]);
     }
 
@@ -657,6 +664,57 @@ class DonationRefundTest extends TestCase
         $this->assertSame(Donation::STATUS_REFUNDED, $donation->status);
     }
 
+    /** Equal 50/50 slices must send distinct PayPal request ids (no dedupe). */
+    public function test_equal_amount_split_refunds_send_distinct_paypal_request_ids(): void
+    {
+        Http::fake([
+            '*/v1/oauth2/token' => Http::response(['access_token' => 't', 'expires_in' => 3600]),
+            '*/v2/payments/captures/*/refund' => Http::sequence()
+                ->push([
+                    'id' => 'REF-A',
+                    'status' => 'COMPLETED',
+                    'amount' => ['value' => '5.00', 'currency_code' => 'USD'],
+                ])
+                ->push([
+                    'id' => 'REF-B',
+                    'status' => 'COMPLETED',
+                    'amount' => ['value' => '5.00', 'currency_code' => 'USD'],
+                ]),
+        ]);
+
+        $donation = $this->splitDonation(10, 50);
+
+        $this->formula->update([
+            'formula' => [
+                ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 50],
+                ['organization' => 'Other Charity', 'organization_id' => null, 'percentage' => 50],
+            ],
+        ]);
+
+        app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Refund Charity');
+        app(RefundService::class)->refundBlockedAllocation($this->formula->id, 'Other Charity');
+
+        $refundRequests = collect(Http::recorded())
+            ->map(fn ($pair) => $pair[0])
+            ->filter(fn ($request) => str_contains($request->url(), '/v2/payments/captures/')
+                && str_ends_with($request->url(), '/refund'))
+            ->values();
+
+        $this->assertCount(2, $refundRequests);
+
+        // Both slices are the same amount — the collision case.
+        $this->assertSame('5.00', $refundRequests[0]['amount']['value']);
+        $this->assertSame('5.00', $refundRequests[1]['amount']['value']);
+
+        $requestIds = $refundRequests
+            ->map(fn ($request) => $request->header('PayPal-Request-Id')[0] ?? null)
+            ->values();
+
+        $this->assertNotNull($requestIds[0]);
+        $this->assertNotNull($requestIds[1]);
+        $this->assertNotSame($requestIds[0], $requestIds[1]);
+    }
+
     public function test_split_donation_fee_is_retained_per_share_so_admin_breaks_even(): void
     {
         $this->fakeRefundSuccess();
@@ -842,7 +900,7 @@ class DonationRefundTest extends TestCase
                     ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
                 ],
                 'refunds' => [
-                    ['amount' => 65.0, 'fee_retained' => 0.0, 'organization_key' => 'refund charity', 'reason' => 'earlier'],
+                    ['amount' => 65.0, 'fee_retained' => 0.0, 'organization_key' => 'refund_charity', 'reason' => 'earlier'],
                 ],
             ],
         ]);
@@ -883,7 +941,7 @@ class DonationRefundTest extends TestCase
                     ['organization' => 'Refund Charity', 'organization_id' => null, 'percentage' => 100],
                 ],
                 'refunds' => [
-                    ['amount' => 96.02, 'fee_retained' => 3.98, 'organization_key' => 'refund charity', 'reason' => 'done'],
+                    ['amount' => 96.02, 'fee_retained' => 3.98, 'organization_key' => 'refund_charity', 'reason' => 'done'],
                 ],
             ],
         ]);

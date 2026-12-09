@@ -55,6 +55,23 @@ class PaymentProviderRefundTest extends TestCase
         });
     }
 
+    public function test_paypal_refund_uses_the_callers_idempotency_key(): void
+    {
+        Http::fake([
+            '*/v1/oauth2/token' => Http::response(['access_token' => 't', 'expires_in' => 3600]),
+            '*/v2/payments/captures/CAP-123/refund' => Http::response([
+                'id' => 'REF-123',
+                'status' => 'COMPLETED',
+                'amount' => ['value' => '25.00', 'currency_code' => 'USD'],
+            ]),
+        ]);
+
+        app(PayPalProvider::class)->refund('CAP-123', 25.00, 'USD', 'refund_custom_key_123');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/v2/payments/captures/CAP-123/refund')
+            && in_array('refund_custom_key_123', $request->header('PayPal-Request-Id'), true));
+    }
+
     public function test_paypal_full_refund_sends_no_amount_block(): void
     {
         Http::fake([

@@ -256,7 +256,7 @@ class StripeProvider implements PaymentProvider
      *
      * @throws PaymentProviderException
      */
-    public function refund(string $reference, ?float $amount = null, string $currency = 'USD'): array
+    public function refund(string $reference, ?float $amount = null, string $currency = 'USD', ?string $idempotencyKey = null): array
     {
         $this->applyApiKey();
 
@@ -265,7 +265,10 @@ class StripeProvider implements PaymentProvider
             $params['amount'] = (int) round($amount * 100);
         }
 
-        $refund = $this->gatewayCall(fn () => Refund::create($params));
+        // Distinct key per slice prevents Stripe deduping equal amounts.
+        $options = $idempotencyKey ? ['idempotency_key' => $idempotencyKey] : [];
+
+        $refund = $this->gatewayCall(fn () => Refund::create($params, $options));
 
         return [
             'reference' => (string) ($refund->id ?? ''),

@@ -201,11 +201,23 @@ class RefundService
             return ['status' => 'skipped', 'amount' => 0.0];
         }
 
+        // Distinct per slice, stable across retries; avoids deduping equal 50/50 amounts.
+        $idempotencyKey = 'refund_'.sha1(
+            $donation->id
+            .'|'.OrganizationPayout::makeKey($organizationKey)
+            .'|'.number_format($refundAmount, 2, '.', '')
+        );
+
         try {
             $provider = app(PaymentProviderRegistry::class)
                 ->forCode((string) $donation->payment_method);
 
-            $refund = $provider->refund($reference, $refundAmount, strtoupper((string) $donation->currency));
+            $refund = $provider->refund(
+                $reference,
+                $refundAmount,
+                strtoupper((string) $donation->currency),
+                $idempotencyKey
+            );
         } catch (Throwable $e) {
             // Ambiguous/failed provider call: leave the donation completed so a
             // later run can retry; never mark refunded without confirmation.
@@ -219,8 +231,21 @@ class RefundService
             return ['status' => 'failed', 'amount' => 0.0];
         }
 
-        DB::transaction(function () use ($donation, $refund, $refundAmount, $reason, $organizationKey, $feePortion) {
+        $duplicateReference = false;
+
+        DB::transaction(function () use ($donation, $refund, $refundAmount, $reason, $organizationKey, $feePortion, &$duplicateReference) {
             $fresh = Donation::whereKey($donation->id)->lockForUpdate()->first() ?? $donation;
+
+            // Ignore a deduped retry reference; never count the same refund twice.
+            $referenceId = $refund['reference'] ?: null;
+            if ($referenceId !== null && collect($fresh->metadata['refunds'] ?? [])->contains(
+                fn ($r) => is_array($r) && ($r['reference'] ?? null) === $referenceId
+            )) {
+                $duplicateReference = true;
+
+                return;
+            }
+
             $alreadyRefunded = round((float) ($fresh->refund_amount ?? 0), 2);
             $totalRefunded = round($alreadyRefunded + $refundAmount, 2);
             $feeRetained = round((float) $feePortion, 2);
@@ -254,6 +279,18 @@ class RefundService
                 'status', 'refunded_at', 'refund_reference', 'refund_amount', 'metadata',
             ]));
         });
+
+        if ($duplicateReference) {
+            Log::warning('Provider returned a refund reference already recorded for this donation; not recording it again.', [
+                'donation_id' => $donation->id,
+                'payment_method' => $donation->payment_method,
+                'organization_key' => OrganizationPayout::makeKey($organizationKey),
+                'refund_reference' => $refund['reference'] ?: null,
+                'amount' => $refundAmount,
+            ]);
+
+            return ['status' => 'skipped', 'amount' => 0.0];
+        }
 
         $this->recordLog($donation, $reason, $actorId, $refundAmount, 'refunded', null);
 
