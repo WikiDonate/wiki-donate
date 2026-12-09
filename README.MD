@@ -140,16 +140,66 @@ Route URLs are unchanged; only `router/index.js` imports the grouped pages.
 
 ## Development
 
+### Prerequisites
+
+- PHP **8.3+** (CI/deploy use 8.4) with the usual Laravel extensions
+  (`pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`)
+- Composer 2
+- Node.js **20+** and npm (CI uses Node 22)
+- MySQL 8 (the test suite uses in-memory sqlite and needs nothing extra)
+- Optional: `ngrok` or `cloudflared` to receive PayPal webhooks locally
+
 ### Setup
 
-1. Install PHP dependencies: `composer install`
-2. Install frontend dependencies: `npm install`
-3. Copy `.env.example` to `.env` and configure the database connection
-4. Generate encryption keys: `php artisan key:generate`
-5. Run migrations: `php artisan migrate`
+1. Install dependencies:
 
-Payment gateways are configured **after** migrating, by editing the
-`payment_methods` rows (see [Environment Variables](#environment-variables)).
+   ```bash
+   composer install
+   npm install
+   ```
+
+2. Create the environment file and app key:
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+3. Create a database and point `.env` at it:
+
+   ```sql
+   CREATE DATABASE wikidonate CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+
+   ```dotenv
+   APP_URL=http://localhost:8000
+   APP_FRONTEND_URL=http://localhost:8000
+
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=wikidonate
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. Run migrations:
+
+   ```bash
+   php artisan migrate
+   ```
+
+   The `payment_methods` rows (PayPal active, `mode=sandbox`) are inserted by
+   the migration — **no seeder is required** to run the app.
+
+5. Clear cached config after any `.env` change:
+
+   ```bash
+   php artisan config:clear
+   ```
+
+Payment gateways are configured **after** migrating, in the `payment_methods`
+registry (see [Gateway credentials](#gateway-credentials)).
 
 ### Database Seeding
 
@@ -186,6 +236,9 @@ consumed in the SPA via `import.meta.env` and must be prefixed with `VITE_`:
 | `DONATION_OPERATIONAL_COST_PERCENT` | Donor-facing platform cost shown in the donate modal (default `5`, display only) |
 | `PAYOUT_FEE_ESTIMATE_PERCENT` | Pre-send fee estimate for the admin Pay modal (default `2`, display only) |
 | `DONATION_CURRENCY` | The only supported currency (default `USD`) |
+| `APP_ENV` | `local` enables demo seeding and trusting the loopback proxy for HTTPS tunnels (see [Running locally](#running-locally)) |
+| `QUEUE_CONNECTION` | `.env.example` ships `database`; queued mail/notifications need a running `php artisan queue:work` |
+| `MAIL_MAILER` | `.env.example` ships `log`; mail is written to `storage/logs/laravel.log` instead of being sent |
 
 Changing `VITE_*` values requires a re-run of `npm run build` (or `npm run dev`)
 to take effect.
@@ -314,6 +367,35 @@ is checked against PayPal's API, so a hand-written `curl` POST is always
 rejected. Trigger one from the dashboard's **Simulate** control or a sandbox
 checkout, then read `payment_webhook_events` (below).
 
+#### Local PayPal sandbox checklist
+
+1. Developer Dashboard → **Apps & Credentials → Sandbox → Create App**. Copy the
+   **Client ID** and **Secret**.
+2. Store them. The seeded row is already `mode=sandbox`:
+
+   ```bash
+   php artisan payment:set-credential paypal client_id <sandbox-client-id>
+   php artisan payment:set-credential paypal client_secret <sandbox-secret>
+   php artisan paypal:verify-credentials
+   ```
+
+3. Create a webhook on that app pointing at the **public tunnel** URL
+   (`https://<tunnel>/api/v1/webhooks/paypal`), then store its id:
+
+   ```bash
+   php artisan payment:set-credential paypal webhook_id <webhook-id>
+   ```
+
+4. Use a **Personal** sandbox account as the buyer and a **Business** sandbox
+   account (its email) as the organization's payout email.
+5. Keep the app running (`php artisan serve` + the tunnel) while PayPal delivers
+   events. Donations are **USD-only** by default (`DONATION_CURRENCY=USD`);
+   other currencies are rejected with `422`.
+
+The **webhook URL is independent of `APP_URL`**: `APP_URL` only drives return/
+cancel links and email links. For a browser checkout on the same machine, set
+`APP_URL=http://localhost:8000` and use the tunnel solely for the webhook.
+
 #### Webhook event log
 
 Every delivery — PayPal and Stripe — is persisted to `payment_webhook_events`
@@ -398,26 +480,53 @@ Live production requires a running scheduler for `payouts:sync`:
 
 ### Running locally
 
-**Option A — Laravel serves the built SPA:**
+**Option A — Laravel serves the built SPA (no HMR):**
 
-1. Build the frontend: `npm run build`
-2. Start the server: `php artisan serve`
-3. Open `http://localhost:8000`
+```bash
+npm run build
+php artisan serve
+# open http://localhost:8000
+```
 
-**Option B — Vite dev server with API proxy:**
+**Option B — Vite dev server (HMR):**
 
-1. Start the Laravel server: `php artisan serve`
-2. Start Vite: `npm run dev`
-3. Open `http://localhost:5173` (`/api` requests are proxied to Laravel)
+```bash
+php artisan serve     # Laravel :8000 — serves the HTML and the API
+npm run dev           # Vite — serves assets + HMR
+# open http://localhost:8000
+```
 
-The Laravel web route serves the SPA for all non-API, non-asset paths.
+Open **`http://localhost:8000`**, not the Vite port. `laravel-vite-plugin`
+serves the SPA HTML from Laravel and uses Vite only for assets/HMR; opening the
+Vite URL directly shows the plugin's "Laravel Vite" page, not the app. Vite
+prints its port when it starts (5173 by default, or the next free port) and
+writes `public/hot` so Laravel knows where to load assets.
 
-**Serving through a tunnel** (e.g. for webhook testing): use the built bundle.
-Run `npm run build`, then `php artisan serve`, and make sure `public/hot` does
-**not** exist. While `npm run dev` runs, Vite writes that file and Laravel emits
-absolute `http://localhost:5173/...` URLs — which the remote browser cannot
-load, leaving a blank page. Start Vite again afterwards if you need HMR, and
-remember it recreates `public/hot` on every restart.
+Convenience: `composer run dev` starts `php artisan serve`, a queue listener and
+`pail` together.
+
+**Background workers (local):**
+
+```bash
+php artisan queue:work        # queued mail/notifications
+php artisan schedule:work     # payouts:sync, donations:refund-overdue, webhooks:prune
+```
+
+**Serving through a tunnel (webhook testing / remote access):**
+
+- Register the **public tunnel URL** as the PayPal webhook
+  (`https://<tunnel>/api/v1/webhooks/paypal`); it does not have to equal
+  `APP_URL`, which only drives return/cancel and email links.
+- To browse the app through the tunnel, use the **built bundle**: stop Vite,
+  `rm -f public/hot`, then `npm run build`. While `npm run dev` runs, Vite writes
+  `public/hot` and the HTTPS page tries to load `http://127.0.0.1:<port>` assets,
+  which the browser blocks (mixed content / CORS).
+- Behind an HTTPS tunnel, Laravel must trust the loopback proxy's
+  `X-Forwarded-Proto` to emit `https://` asset URLs. `bootstrap/app.php` trusts
+  `127.0.0.1`/`::1` **only when `APP_ENV=local`** — keep that and run
+  `php artisan config:clear`.
+- A static ngrok domain (or a named Cloudflare tunnel) keeps the webhook URL
+  stable, so you register it once.
 
 ### Testing
 
@@ -445,6 +554,33 @@ CSV exports and the `401`/`403` permission gates. Temporary Sanctum tokens are
 minted and deleted on exit; it never calls PayPal/Stripe.
 
 CI (`.github/workflows/ci.yml`) runs all of the above on pushes/PRs to `main`.
+
+## Troubleshooting
+
+- **Blank page, `Mixed Content`, or CORS through an HTTPS tunnel:** stop Vite,
+  `rm -f public/hot`, run `npm run build`, then `php artisan config:clear`. While
+  `npm run dev` is running, Laravel loads assets from
+  `http://127.0.0.1:<port>`, which an HTTPS page blocks. For HMR, browse
+  `http://localhost:8000` instead.
+- **Changed `APP_URL` but links still use the old host:** run
+  `php artisan config:clear` (and restart `php artisan serve` if it started with
+  a cached config).
+- **Gateway credential errors after changing `APP_KEY`:** the `credentials`
+  column is encrypted; re-run the `payment:set-credential` commands. A raw SQL
+  update stores plaintext and cannot be decrypted.
+- **PayPal webhook returns `401`:** the stored `webhook_id` must belong to the
+  webhook endpoint that received the event, and `payment_methods.config.mode`
+  (`sandbox`/`live`) must match the credentials. Inspect `payment_webhook_events`
+  (`signature_valid`, `status`) and run `php artisan pail`.
+- **No webhook rows at all:** the tunnel must point to `:8000` and
+  `php artisan serve` must be running.
+- **Donation rejected `422` for currency:** donations are USD-only by default
+  (`DONATION_CURRENCY=USD`); other codes are refused, not converted.
+- **Vite port conflict:** Vite picks the next free port (5174 if 5173 is taken)
+  and writes it to `public/hot`; use the port it prints.
+- **Tests touching the wrong database:** the suite is pinned to sqlite
+  `:memory:` via `<server>` entries in `phpunit.xml`; run `php artisan test`
+  rather than overriding `DB_CONNECTION`.
 
 ## Contribution
 

@@ -106,9 +106,10 @@ interface PaymentProvider
      * @param  string  $reference  gateway id to refund (PayPal capture id,
      *                             Stripe payment-intent id)
      * @param  float|null  $amount  partial refund; null = full refund
+     * @param  string|null  $idempotencyKey  distinct per refund slice; stable across retries
      * @return array{reference: string, status: ?string, amount: float, raw: array}
      *
      * @throws PaymentProviderException when unsupported or the gateway refuses
      */
-    public function refund(string $reference, ?float $amount = null, string $currency = 'USD'): array;
+    public function refund(string $reference, ?float $amount = null, string $currency = 'USD', ?string $idempotencyKey = null): array;
 }

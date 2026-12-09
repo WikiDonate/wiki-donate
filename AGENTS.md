@@ -28,23 +28,28 @@ Branches: `main` is the deploy branch and may lag; `develop` is the active featu
 
 ```
 app/
-├── Console/Commands/          artisan commands (payouts:sync, donations:legacy-currency, …)
+├── Console/Commands/          artisan commands (payouts:sync, donations:legacy-currency,
+│                              donations:refund-overdue, webhooks:prune, payment:set-credential, …)
 ├── Http/
 │   ├── Controllers/v1/        API controllers (Admin/ = admin-only)
-│   ├── Middleware/            FreshAuthGuard, OptionalAuth, …
+│   ├── Middleware/            FreshAuthGuard, OptionalAuth, SecurityHeaders
 │   ├── Requests/              form-request validation
 │   └── Resources/             API resources
 ├── Models/                    Eloquent models
 ├── Services/                  business logic (keep controllers thin)
-│   ├── Charity/               external charity lookup
-│   ├── Organization/          registry + verification
-│   ├── Payment/               credentials, providers, PayPalClient
-│   └── Payout/                balances, ledger, reconciliation
+│   ├── Charity/               external charity lookup (CharitySearchService, VerifiedCharitySearchService)
+│   ├── Ledger/                append-only transactions ledger (LedgerService)
+│   ├── Organization/          registry + verification (OrganizationRegistryService)
+│   ├── Payment/               PaymentCheckoutService, PaymentCredentials, PaymentProviderRegistry,
+│   │                          PayPalClient, RefundService, DonationPaymentBackfillService,
+│   │                          Providers/ (PayPalProvider, StripeProvider)
+│   └── Payout/                balances, ledger, reconciliation (OrganizationPayoutService,
+│                              OrganizationPayoutDestinationService, PayPalPayoutEvent)
 ├── Mail/  Observers/  Rules/  Exceptions/  Providers/  Contracts/
 └── helpers.php
 routes/                        api.php + api/{admin,editor}.php, web.php
-config/                        donations.php, services.php, …
-database/                      migrations, seeders, factories
+config/                        donations.php, services.php, l5-swagger.php, permission.php, cors.php, …
+database/                      migrations (64), seeders, factories
 resources/js/                  the Vue SPA (see below)
 resources/views/app.blade.php  SPA entry
 scripts/                       smoke-endpoints.sh, deploy.sh, locale build/backfill/translate Python
@@ -114,6 +119,7 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
 - **Modular & service-based.** Keep controllers/views thin — business logic lives in `app/Services/` (grouped by domain), requests in `app/Http/Requests/`. On the SPA, split UI into small single-responsibility components and move reusable logic into `composables/` or `stores/`. Follow the existing page/component folder grouping (`pages/{public,auth,account,articles,payment,admin}`, `components/{ui,layout,forms,article,organization,donation,admin}`).
 - **DRY & reuse before creating.** Extract shared logic into service methods, traits, composables, or UI components instead of duplicating it. `resources/js/services/*.js` are thin axios wrappers — add a method there rather than calling axios inline.
 - **Clean code & naming.** Clear, meaningful names for variables, functions, classes, files, and components. No vague abbreviations, no magic numbers/strings — use named constants or config.
+- **Short, meaningful comments.** Comment the *why* — non-obvious logic, money-safety invariants, edge cases, and trade-offs — in a line or two. Don't narrate the obvious or restate what the code already says; don't strip rationale that a future agent needs to avoid a regression.
 - **Well-structured & maintainable.** Keep functions/methods concise and enforce separation of concerns (controllers → services → models). Follow the framework's standard layout rather than inventing new top-level folders.
 - Pint uses the `laravel` preset (`pint.json`). Return generic 500 messages; don't expose `$e->getMessage()` to clients.
 - Prettier: `.prettierrc` is authoritative (no-semi, single quotes, 4 spaces, width 100, trailing commas, `vueIndentScriptAndStyle`). `.prettierrc.cjs` is a stale duplicate — don't edit it.
@@ -123,7 +129,8 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
 ## Agent Operating Rules (Mandatory)
 
 - **Dynamic Role Assignment.** Automatically adopt the most appropriate engineering role (e.g., Frontend Engineer, Backend Architect, Full-Stack Developer, QA Engineer, DevOps) based on the user's current task or prompt.
-- **Follow Coding Best Practices.** Strictly write clean, modular, reusable, and well-structured code with meaningful variable and function names, proper separation of concerns, and idiomatic framework patterns.
+- **Step-by-Step Execution & Progress Reporting.** For long or multi-step tasks, break the work into clear steps, execute them one by one, and report progress after each step so the user can easily review the code and understand what happened.
+- **Follow Coding Best Practices.** Strictly write clean, modular, reusable, and well-structured code with meaningful variable and function names, short and meaningful comments where helpful, proper separation of concerns, and idiomatic framework patterns.
 - **Keep `AGENTS.md` Updated.** Whenever new technologies, packages, or architectural patterns are introduced to the project, update `AGENTS.md` accordingly.
 - **Strict Development Workflow.** Always follow this exact sequence when making changes:
   1. **Code:** Implement the requested feature or fix following existing project conventions and coding best practices.

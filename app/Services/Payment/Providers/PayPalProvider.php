@@ -170,9 +170,9 @@ class PayPalProvider implements PaymentProvider
      *
      * @return array{reference: string, status: ?string, amount: float, raw: array}
      */
-    public function refund(string $reference, ?float $amount = null, string $currency = 'USD'): array
+    public function refund(string $reference, ?float $amount = null, string $currency = 'USD', ?string $idempotencyKey = null): array
     {
-        $refund = $this->client->refundCapture($reference, $amount, $currency);
+        $refund = $this->client->refundCapture($reference, $amount, $currency, $idempotencyKey);
 
         $refunded = (float) ($refund['amount']['value'] ?? $amount ?? 0);
 

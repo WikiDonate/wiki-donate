@@ -131,6 +131,6 @@ class OrganizationPayout extends Model
      */
     public static function makeKey(string $name): string
     {
-        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name)));
+        return mb_strtolower(trim(preg_replace('/\s+/u', '_', $name)));
     }
 }

@@ -92,14 +92,21 @@ class PayoutFifoAttributionTest extends TestCase
 
     private function fakeRefundSuccess(): void
     {
+        // Fresh refund id per call; a fixed id looks like a retry.
+        $refundCount = 0;
+
         Http::fake([
             '*/v1/oauth2/token' => Http::response([
                 'access_token' => 'fake-token', 'expires_in' => 3600, 'token_type' => 'Bearer',
             ]),
-            '*/v2/payments/captures/*/refund' => Http::response([
-                'id' => 'REFUND-1', 'status' => 'COMPLETED',
-                'amount' => ['value' => '100.00', 'currency_code' => 'USD'],
-            ]),
+            '*/v2/payments/captures/*/refund' => function () use (&$refundCount) {
+                $refundCount++;
+
+                return Http::response([
+                    'id' => 'REFUND-'.$refundCount, 'status' => 'COMPLETED',
+                    'amount' => ['value' => '100.00', 'currency_code' => 'USD'],
+                ]);
+            },
         ]);
     }
 
@@ -115,7 +122,7 @@ class PayoutFifoAttributionTest extends TestCase
 
         $this->payout('Red Cross', 100);
 
-        $map = $this->attribution()[$this->formula->id]['red cross'];
+        $map = $this->attribution()[$this->formula->id]['red_cross'];
 
         $this->assertSame(100.0, $map[$first->id]);
         $this->assertSame(0.0, $map[$second->id] ?? 0.0);
@@ -128,7 +135,7 @@ class PayoutFifoAttributionTest extends TestCase
 
         $this->payout('Red Cross', 150);
 
-        $map = $this->attribution()[$this->formula->id]['red cross'];
+        $map = $this->attribution()[$this->formula->id]['red_cross'];
 
         $this->assertSame(100.0, $map[$first->id]);
         $this->assertSame(50.0, $map[$second->id]);
@@ -142,7 +149,7 @@ class PayoutFifoAttributionTest extends TestCase
         $this->payout('Red Cross', 30, 'failed');
         $this->payout('Red Cross', 30, 'reversed');
 
-        $map = $this->attribution()[$this->formula->id]['red cross'];
+        $map = $this->attribution()[$this->formula->id]['red_cross'];
 
         $this->assertSame(30.0, $map[$donation->id]);
     }
@@ -157,7 +164,7 @@ class PayoutFifoAttributionTest extends TestCase
 
         $this->payout('Red Cross', 100);
 
-        $map = $this->attribution()[$this->formula->id]['red cross'];
+        $map = $this->attribution()[$this->formula->id]['red_cross'];
 
         $this->assertSame(100.0, $map[$createdFirst->id]);
         $this->assertSame(0.0, $map[$createdSecond->id] ?? 0.0);
@@ -171,14 +178,14 @@ class PayoutFifoAttributionTest extends TestCase
                 ...$donation->metadata,
                 'refunds' => [[
                     'amount' => 50.0, 'fee_retained' => 0.0,
-                    'organization_key' => 'red cross', 'reason' => 'test',
+                    'organization_key' => 'red_cross', 'reason' => 'test',
                 ]],
             ],
         ])->save();
 
         $this->payout('Red Cross', 100);
 
-        $map = $this->attribution()[$this->formula->id]['red cross'];
+        $map = $this->attribution()[$this->formula->id]['red_cross'];
 
         // Only the still-owed 50 can be attributed; the refunded 50 is gone.
         $this->assertSame(50.0, $map[$donation->id]);
@@ -212,7 +219,7 @@ class PayoutFifoAttributionTest extends TestCase
         // FIFO: Red Cross's 350 payout was fully consumed by the OLD donation,
         // so none of the new donation's 10% is attributed to it.
         $map = $this->attribution()[$this->formula->id];
-        $this->assertSame(0.0, $map['red cross'][$new->id] ?? 0.0);
+        $this->assertSame(0.0, $map['red_cross'][$new->id] ?? 0.0);
 
         $result = app(RefundService::class)->sweepOverdueDonations(7);
 
@@ -226,7 +233,7 @@ class PayoutFifoAttributionTest extends TestCase
         $this->assertSame(Donation::STATUS_REFUNDED, $new->status);
 
         $orgs = collect($new->metadata['refunds'])->pluck('organization_key')->sort()->values()->all();
-        $this->assertSame(['custom org', 'red cross'], $orgs);
+        $this->assertSame(['custom_org', 'red_cross'], $orgs);
     }
 
     public function test_overpay_guard_still_uses_the_pooled_balance(): void

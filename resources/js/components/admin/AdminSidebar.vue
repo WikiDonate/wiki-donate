@@ -169,10 +169,7 @@
 
     const openGroups = ref([])
 
-    // The dashboard is served at /admin/index (the router redirects /admin
-    // there), so strict equality never highlights the menu entry.
-    const isActive = (link) =>
-        route.path === link || route.path === `${link.replace(/\/$/, '')}/index`
+    const isActive = (link) => route.path === link
 
     const isGroupActive = (children) => children.some((c) => isActive(c.link))
 

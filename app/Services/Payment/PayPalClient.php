@@ -241,7 +241,7 @@ class PayPalClient
      *
      * @throws RequestException
      */
-    public function refundCapture(string $captureId, ?float $amount = null, string $currency = 'USD'): array
+    public function refundCapture(string $captureId, ?float $amount = null, string $currency = 'USD', ?string $idempotencyKey = null): array
     {
         $token = $this->getAccessToken();
 
@@ -256,7 +256,9 @@ class PayPalClient
         $response = Http::withToken($token)
             ->withHeaders([
                 'Content-Type' => 'application/json',
-                'PayPal-Request-Id' => 'refund_'.$captureId.'_'.number_format((float) ($amount ?? 0), 2, '.', ''),
+                // Distinct per slice; capture+amount collides on equal splits.
+                'PayPal-Request-Id' => $idempotencyKey
+                    ?: 'refund_'.$captureId.'_'.number_format((float) ($amount ?? 0), 2, '.', ''),
             ])
             ->post("{$this->baseUrl}/v2/payments/captures/{$captureId}/refund", $payload);
 

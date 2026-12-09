@@ -13,12 +13,11 @@ use Illuminate\Support\Facades\Log;
  * Resolves a `payment_methods.code` to its provider implementation.
  *
  * The registry row (DB) decides *whether* a method is offered; this class
- * decides *how* it is charged. A code that is enabled but has no bound/invented
- * provider class is a deployment mistake, so resolution fails LOUDLY with a
- * user-facing PaymentProviderException instead of 500-ing the donor flow.
+ * decides *how* it is charged. An enabled code with no bound provider class is
+ * a deployment mistake, so resolution fails loudly with a user-facing
+ * PaymentProviderException instead of 500-ing the donor flow.
  *
- * New methods: add a row (active=0) + map the code to a provider class here,
- * then flip active=1.
+ * New methods: add a row (active=0) + map the code here, then flip active=1.
  */
 class PaymentProviderRegistry
 {
@@ -109,10 +108,9 @@ class PaymentProviderRegistry
     }
 
     /**
-     * Payout execution is bound per method code, separately from income:
-     * a method can be payout-capable in the registry yet still lack a rail.
-     * A code with no entry here fails LOUDLY at payout creation instead of
-     * recording a payout we would never actually send.
+     * Payout rails bound separately from income: a method can be payout-capable
+     * in the registry yet lack a rail, so a code with no entry here fails loudly
+     * at payout creation instead of recording an unsendable payout.
      *
      * @var array<string, class-string<PaymentProvider>>
      */
