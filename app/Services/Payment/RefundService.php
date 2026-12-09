@@ -45,13 +45,8 @@ class RefundService
 
     /**
      * Refund every donor whose share of $organizationKey on $formulaId was
-     * collected but never (fully) paid out.
-     *
-     * The percentage is taken from each donation's FROZEN `formula_snapshot`,
-     * never the current formula: editing the formula (or removing the
-     * organization from it) after a donation must not shrink what that
-     * donation actually allocated to the organization. The deadline sweep
-     * already works from the snapshot; this path must agree with it.
+     * collected but never (fully) paid out. The percentage comes from each
+     * donation's FROZEN snapshot, never the live formula, matching the sweep.
      *
      * @return array{refunded:int, skipped:int, failed:int, amount:float}
      */
@@ -66,11 +61,9 @@ class RefundService
             ->orderBy('id')
             ->get();
 
-        // Per-donation FIFO attribution: each donation may only be refunded for
-        // the part of its $key share this donation was NOT yet paid for. The
-        // organization's pooled unpaid balance is kept as an aggregate safety
-        // cap, so the sum of refunds can never exceed what was
-        // collected-but-undelivered even if attribution drifts.
+        // Per-donation FIFO attribution caps each refund at what THIS donation
+        // was not yet paid for; the pooled unpaid balance is an aggregate cap so
+        // refunds can never exceed what was collected-but-undelivered.
         $attributionByOrg = $this->payouts->fifoPaidAttribution([$formulaId])[$formulaId] ?? [];
         $unpaidBudget = $this->unpaidPortion($formulaId, $key);
 
@@ -83,10 +76,8 @@ class RefundService
                 continue;
             }
 
-            // This donation's allocation to the organization, from its frozen
-            // snapshot (the live formula is only the fallback for legacy rows
-            // without one). An org removed from the live formula is still
-            // found here.
+            // Allocation from the frozen snapshot (live formula only as legacy
+            // fallback), so an org removed from the live formula is still found.
             $item = collect($this->snapshotItems($donation))->firstWhere('key', $key);
 
             if (! $item || (float) $item['percentage'] <= 0) {
@@ -99,9 +90,8 @@ class RefundService
 
             $share = round((float) $donation->amount * ($percentage / 100), 2);
             $paidForThisDonation = round((float) ($attributionByOrg[$key][$donation->id] ?? 0.0), 2);
-            // Also subtract what was already refunded for this share, so a
-            // donation that was partially paid AND partially refunded is not
-            // refunded a second time.
+            // Subtract what was already refunded for this share so a partially
+            // paid AND partially refunded donation is not refunded again.
             $refundedForOrg = $this->settledForOrg($donation, $key);
             $perDonationUnpaid = round(
                 max($share - $paidForThisDonation - $refundedForOrg, 0.0),
@@ -130,9 +120,7 @@ class RefundService
     /**
      * Refund one donation's share of a single organization.
      *
-     * @param  float  $unpaidBudget  remaining unpaid allocation across all
-     *                               donations, passed in so the sum of refunds
-     *                               cannot exceed what was collected-but-undelivered
+     * @param  float  $unpaidBudget  running unpaid remainder, so the sum of refunds cannot exceed what was collected-but-undelivered
      * @return array{status: 'refunded'|'skipped'|'failed', amount: float}
      */
     public function refundDonationShare(
@@ -158,12 +146,9 @@ class RefundService
             return ['status' => 'skipped', 'amount' => 0.0];
         }
 
-        // Never refund more of this donation's share than is still unpaid. When
-        // a budget is supplied (batch/sweep paths, already per-donation) it is
-        // the running remainder; otherwise fall back to THIS donation's share
-        // minus what it was actually paid (FIFO), so an org paid for other
-        // donations cannot make this one look delivered. This is the single
-        // guard that keeps a refund from driving the ledger negative.
+        // Never refund more than is still unpaid. A supplied budget is the
+        // running remainder; otherwise use this donation's share minus what it
+        // was actually paid (FIFO). This is the guard keeping the ledger non-negative.
         $unpaid = $unpaidBudget ?? round(max(
             $share - $this->payouts->paidForDonation($donation, $organizationKey),
             0.0
@@ -179,9 +164,8 @@ class RefundService
         $alreadyRefunded = round((float) ($donation->refund_amount ?? 0), 2);
         $donationRemaining = round(max((float) $donation->amount - $alreadyRefunded, 0.0), 2);
 
-        // Policy A: never refund the non-refundable gateway processing fee.
-        // The fee is the provider-reported capture fee when available, else a
-        // conservative fallback percent. Fee is applied proportionally to this share.
+        // Policy A: never refund the non-refundable gateway fee, applied
+        // proportionally to this share (provider-reported fee, else fallback %).
         $feePortion = $this->nonRefundableFeeForShare($donation, $share);
         $refundableShare = round(max($share - $feePortion, 0.0), 2);
 
@@ -310,18 +294,13 @@ class RefundService
     }
 
     /**
-     * Refund donations whose organization share is still unpaid after the
-     * admin-configured deadline (donations.refund_after_days).
+     * Refund donations whose org share is still unpaid after the configured
+     * deadline (donations.refund_after_days), with the clock anchored per
+     * donation (completed_at, else created_at for legacy rows).
      *
-     * The clock is anchored per donation (completed_at, or created_at for
-     * legacy rows). A multi-org donation is refunded as a whole: every share is
-     * returned up to the donation's own refundable remainder (its amount less
-     * the non-refundable gateway fee and anything already refunded), so a
-     * donation split 10/90 still returns its full net and no share is starved
-     * because another org on the formula was processed first. The per
-     * (formula, org) unpaid balance is only a ceiling for a single-org
-     * donation; a multi-org donation's own share is always the smaller,
-     * correct cap.
+     * A multi-org donation is refunded as a whole — each share is capped by the
+     * donation's own refundable remainder, so no share is starved because
+     * another org on the formula was processed first.
      *
      * @return array{refunded:int, skipped:int, failed:int, amount:float}
      */
@@ -383,19 +362,11 @@ class RefundService
     }
 
     /**
-     * Refund one overdue donation, returning its full refundable remainder
-     * across all of its organization shares.
+     * Refund one overdue donation's full refundable remainder across all shares.
+     * The fee is apportioned per share, and shares already paid are excluded via
+     * per-donation FIFO attribution.
      *
-     * Ordering within a donation never starves a share: the gateway fee is
-     * apportioned per share (Policy A), so each share is refunded its own
-     * net-of-fee amount until the donation is settled. A share this donation
-     * was already paid for is excluded via per-donation FIFO attribution, so an
-     * organization that was paid for OTHER donations cannot make this donation
-     * look delivered.
-     *
-     * @param  array<string, array<int, float>>  $attributionByOrg
-     *                                                              [organizationKey][donationId] => amount already paid for this
-     *                                                              donation, from OrganizationPayoutService::fifoPaidAttribution().
+     * @param  array<string, array<int, float>>  $attributionByOrg  [organizationKey][donationId] => already paid, from fifoPaidAttribution()
      * @return array{status: 'refunded'|'skipped'|'failed', amount: float}
      */
     private function refundOverdueDonation(Donation $donation, array $attributionByOrg = []): array
@@ -424,16 +395,12 @@ class RefundService
                 continue;
             }
 
-            // Cap this share by the donor's still-refundable remainder of the
-            // donation, and by what THIS donation was NOT yet paid for (FIFO
-            // attribution) — a share already delivered to the org must not be
-            // returned again, and an org paid for other donations must not make
-            // this one look delivered.
+            // Cap by the donation's refundable remainder and by what THIS
+            // donation was not yet paid for, so a delivered share is not returned.
             $share = round((float) $donation->amount * ($percentage / 100), 2);
             $paidForThisDonation = round((float) ($attributionByOrg[$key][$donation->id] ?? 0.0), 2);
-            // Subtract what was already refunded for this share too. Without
-            // this, a donation that was partially PAID and partially refunded
-            // would be refunded again by the sweep (paid + refunded > amount).
+            // Also subtract prior refunds for this share, or a partially paid +
+            // partially refunded donation would be refunded again by the sweep.
             $refundedForOrg = $this->settledForOrg($donation, $key);
             $unpaid = round(
                 max($share - $paidForThisDonation - $refundedForOrg, 0.0),
@@ -518,13 +485,10 @@ class RefundService
     }
 
     /**
-     * Amount already settled to the donor for ONE organization share: the
-     * refunded amount plus the retained fee, read from the donation's refund
-     * metadata.
-     *
-     * Mirrors OrganizationPayoutService::netShareForOrg() so the refund and
-     * balance math subtract the same settled amount. This is what stops a
-     * partially paid + partially refunded share being refunded again.
+     * Amount already settled to the donor for ONE org share (refunded amount +
+     * retained fee), read from the donation's refund metadata. Mirrors
+     * OrganizationPayoutService::netShareForOrg() so refund and balance math
+     * subtract the same settled amount.
      */
     private function settledForOrg(Donation $donation, string $organizationKey): float
     {

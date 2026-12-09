@@ -10,28 +10,16 @@ use Illuminate\Support\Facades\Log;
 /**
  * Verified US-charity autocomplete — ADMIN USE ONLY.
  *
- * This is directory identity lookup used by the admin "Add organization"
- * modal to seed the curated `organizations` registry. It is exposed through
- * `GET /v1/charities/search`, which is guarded by auth:sanctum + role:Admin.
- * Donor/editor formula autocomplete reads the registry instead
- * (`GET /v1/admin/organizations`), so no donor-facing request ever reaches a
- * third-party charity API. Do not call this from donor paths.
+ * Directory identity lookup used by the admin "Add organization" modal to seed
+ * the curated `organizations` registry, via `GET /v1/charities/search`
+ * (auth:sanctum + role:Admin). Donor/editor autocomplete reads the registry, so
+ * no donor-facing request ever reaches a third-party charity API.
  *
- * External directory results (Charity Navigator / ProPublica) are EIN-only
- * so every selectable row identifies a real, donatable US charity. Local
- * registry orgs with payout_status=verified are merged first — including
- * admin-verified custom names without an EIN — so a verification immediately
- * makes the org selectable in the admin picker.
- *
- * Primary: Charity Navigator (rated charities first = popular, established
- * orgs). Requires free self-serve keys; when absent, or on any upstream
- * failure, degrades to the ProPublica Nonprofit Explorer (IRS data, no key).
- *
- * Only external results are cached (one hour per normalized query); local
- * registry hits are always fresh so verification shows up immediately, and
- * only non-empty external results are cached so a failed call can never
- * poison a query. Never throws: worst case is an empty list with free-text
- * entry as fallback.
+ * External results (Charity Navigator / ProPublica) are EIN-only; local
+ * verified orgs are merged first, including admin-verified names without an EIN.
+ * Primary is Charity Navigator, degrading to ProPublica on any upstream failure.
+ * Only non-empty external results are cached (1h per query); local hits stay
+ * fresh and a failed call can never poison a query. Never throws.
  */
 class VerifiedCharitySearchService
 {

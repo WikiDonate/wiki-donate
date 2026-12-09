@@ -366,10 +366,8 @@ class OrganizationPayoutService
      */
     public function createPayout(array $data, int $actorId): OrganizationPayout
     {
-        // The transaction cost is FORCED. A caller may only submit the gross
-        // amount; any attempt to hand in a fee or a net figure is rejected
-        // outright rather than silently ignored, so a stale/rogue client can
-        // never pay gross while believing it paid net (or vice versa).
+        // The transaction cost is FORCED: only a gross amount is accepted, so a
+        // rogue client can never pay gross while believing it paid net.
         foreach (['net_amount', 'fee_amount', 'fee_percent', 'net', 'fee'] as $forbidden) {
             if (array_key_exists($forbidden, $data) && $data[$forbidden] !== null && $data[$forbidden] !== '') {
                 throw new UserFacingException(
@@ -380,33 +378,26 @@ class OrganizationPayoutService
 
         $orgName = trim($data['organization_name']);
         $key = OrganizationPayout::makeKey($orgName);
-        // Normalize once at the boundary. The platform is USD-only, so a code
-        // that isn't the supported one is refused here too (defence in depth —
-        // the controller already validates it).
+        // Normalize once; refuse a non-supported code (defence in depth).
         $data['currency'] = strtoupper(trim((string) ($data['currency'] ?? '')));
         if ($data['currency'] !== SupportedCurrency::code()) {
             throw new UserFacingException('Only '.SupportedCurrency::code().' payouts are supported.');
         }
-        // Payout rail is data-driven: the caller (admin UI) sends the chosen
-        // payout-capable method code; PayPal stays the default for legacy
-        // callers that predate the registry. Resolution happens BEFORE the
-        // ledger write so a method with no payout rail can never leave a
-        // pending row behind that we are unable to pay.
+        // Data-driven rail: caller sends the method code, PayPal is the legacy
+        // default. Resolved BEFORE the ledger write so a method with no payout
+        // rail can never leave an unpayable pending row behind.
         $paymentMethod = app(PaymentProviderRegistry::class)
             ->resolvePayoutMethod($data['payment_method'] ?? null);
 
-        // Resolve the formula's row outside the transaction (read-only) so we
-        // can run the destination guard — and persist its audit log — even
-        // when the guard rejects the payout.
+        // Resolve the row read-only so the destination guard can run (and log)
+        // even when it rejects the payout.
         $formulaProbe = DonationFormula::whereKey($data['donation_formula_id'])->first();
         $probeMatch = $formulaProbe
             ? collect($this->normalizeItems($formulaProbe->formula))->first(fn ($i) => $i['key'] === $key)
             : null;
 
-        // Payout guard: destination must be a verified org with a PayPal
-        // receiving email. Blocks the payout and logs the attempt. When the
-        // guard blocks, the money collected for this organization can never be
-        // delivered, so the affected donors' shares are refunded automatically.
+        // Destination must be a verified org with a receiving email. On block,
+        // the collected money is undeliverable, so affected donors are refunded.
         if ($probeMatch) {
             try {
                 app(OrganizationPayoutDestinationService::class)
@@ -438,8 +429,7 @@ class OrganizationPayoutService
                 throw new UserFacingException('Organization is not allocated in this formula (anymore).');
             }
 
-            // Re-check inside the lock — belt and braces against an org being
-            // unverified between the guard and the write.
+            // Re-check inside the lock in case the org was unverified in between.
             $destination = app(OrganizationPayoutDestinationService::class)
                 ->guardPayoutDestination($match['organization_id'] ?? null, $orgName, $actorId, $paymentMethod);
 
@@ -460,10 +450,8 @@ class OrganizationPayoutService
                 ));
             }
 
-            // The provider fee is unknown here: it depends on the receiver's
-            // country/currency and is reported by PayPal after processing
-            // (the batch sets fees_payer=RECEIVER). Record the gross now and
-            // reconcile the actual fee on confirmation.
+            // The fee is receiver-paid and only known after processing, so record
+            // the gross now and reconcile the actual fee on confirmation.
             if ($amount < self::MIN_PAYOUT_AMOUNT) {
                 throw new UserFacingException(sprintf(
                     'Payout amount must be at least %.2f.',
@@ -473,9 +461,8 @@ class OrganizationPayoutService
 
             $type = $amount >= $balance->balance - 0.009 ? 'full' : 'partial';
 
-            // Reserve the allocation in the ledger FIRST, inside the lock.
-            // While the payout is pending its amount counts as already paid
-            // towards the balance, so a duplicate Pay cannot overdraw.
+            // Reserve in the ledger FIRST, inside the lock: a pending payout
+            // counts as already paid, so a duplicate Pay cannot overdraw.
             $payout = OrganizationPayout::create([
                 'donation_formula_id' => $formula->id,
                 'organization_id' => $destination->id,
@@ -500,13 +487,10 @@ class OrganizationPayoutService
         /** @var OrganizationPayout $payout */
         [$payout, $amount, $type, $key, $formula] = $payout;
 
-        // Phase 2 — outside the DB lock: submit the real provider transfer.
-        // A provider failure marks the row failed (off the balance) instead
-        // of rolling back and losing the audit trail. The log records the
-        // provider-response status in every outcome — including rejections.
+        // Phase 2 — outside the DB lock: submit the real provider transfer. A
+        // failure marks the row failed (off the balance), keeping the audit trail.
         try {
-            // The gross amount is sent; the receiver bears the provider fee
-            // (fees_payer=RECEIVER) and the actual fee is stored on return.
+            // Gross is sent; the receiver bears the fee, stored on return.
             $this->submitToProvider($payout, $amount, $type);
         } finally {
             $this->recordLog($payout->refresh(), $amount, $type, $actorId);
@@ -663,17 +647,11 @@ class OrganizationPayoutService
                 throw $e;
             }
 
-            // The batch call itself was rejected. Some rejections are NOT
-            // definitive and must never release the balance:
-            //
-            //   - Duplicate sender_batch_id → PayPal already holds this batch.
-            //     Reconciling to it is the only safe move; retrying with a new
-            //     id (what a `failed` row would invite) pays twice.
-            //   - 5xx → PayPal documents that a retry with the SAME
-            //     sender_batch_id is safe, so keep the row pending and let the
-            //     scheduler re-submit it.
-            //
-            // Everything else (401/403/422) moved no money and is failed.
+            // Some batch rejections are NOT definitive and must never release
+            // the balance: a duplicate sender_batch_id means PayPal already
+            // holds the batch (reconcile, don't retry), and a 5xx is safe to
+            // retry with the SAME id, so stay pending. Else (401/403/422) no
+            // money moved → failed.
             $response = $e instanceof RequestException ? $e->response : null;
 
             if ($response) {
@@ -723,12 +701,11 @@ class OrganizationPayoutService
     }
 
     /**
-     * Pull the original payout batch id out of a duplicate-sender_batch_id
-     * error.
+     * Pull the original batch id from a duplicate-sender_batch_id error.
      *
      * PayPal refuses a `sender_batch_id` reused within 30 days and returns a
-     * HATEOAS link to the batch it already created. Following that link is
-     * what lets a retry reconcile instead of paying a second time.
+     * HATEOAS link to the batch it already created; following it lets a retry
+     * reconcile instead of paying twice.
      */
     private function duplicateBatchId(Response $response): ?string
     {
@@ -752,20 +729,14 @@ class OrganizationPayoutService
     }
 
     /**
-     * Reconcile ledger rows against the provider.
-     *
-     * Three passes:
-     *   1. Recovery — rows pending past the grace window with NO batch id are
-     *      re-submitted with the SAME sender_batch_id. PayPal dedupes that id,
-     *      so a request that actually reached PayPal reconciles to the original
-     *      batch instead of being released (releasing would double-pay on the
-     *      admin's retry). Ambiguous outcomes stay pending rather than failed.
-     *   2. Status   — pending rows with a batch id are polled; → paid on
-     *      SUCCESS, → failed on a definitive rejection, → reversed on a
-     *      post-processing return/refund.
-     *   3. Paid     — optional (scheduled daily): recently paid rows are
-     *      re-polled so a late RETURNED/REFUNDED is caught even without a
-     *      webhook delivery.
+     * Reconcile ledger rows against the provider, in three passes:
+     *   1. Recovery — pending rows past the grace window with NO batch id are
+     *      re-submitted with the SAME sender_batch_id (PayPal dedupes it), so a
+     *      request that reached PayPal reconciles instead of double-paying.
+     *   2. Status — pending rows with a batch id are polled: SUCCESS → paid,
+     *      definitive rejection → failed, post-processing return → reversed.
+     *   3. Paid — optional daily re-poll of recently paid rows to catch a late
+     *      RETURNED/REFUNDED even without a webhook.
      *
      * @return array{checked:int, changed:Collection<int, OrganizationPayout>, failed:int}
      */
@@ -790,9 +761,8 @@ class OrganizationPayoutService
 
             try {
                 // Re-submitting with the row's uuid (= sender_batch_id) is
-                // idempotent at PayPal: if it never processed, this creates the
-                // batch; if it did, PayPal points back at the original batch.
-                // The GROSS amount is sent — the receiver bears the fee.
+                // idempotent at PayPal: it either creates the batch or points
+                // back at the original. Gross amount; receiver bears the fee.
                 $this->submitToProvider(
                     $payout,
                     (float) $payout->amount,
@@ -819,8 +789,7 @@ class OrganizationPayoutService
             ->whereNotNull('payout_batch_id')
             ->get();
 
-        // One pooled round trip for every batch instead of a serial call per
-        // row (a PayPal poll is ~7s; ten pending rows used to take a minute).
+        // One pooled round trip for all batches, not a serial ~7s call per row.
         $syncablePending = $pending->filter(fn (OrganizationPayout $p) => $this->canSyncStatus($p));
         $batchResults = $syncablePending->isEmpty()
             ? []
