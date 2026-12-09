@@ -239,6 +239,62 @@ class PayPalPayoutWebhookTest extends TestCase
         $this->assertEquals('paypal', TransactionLog::where('event', 'payout.failed')->latest('id')->first()->meta['payment_method']);
     }
 
+    /**
+     * A single-payment batch SUCCESS fills fee/net from the batch fee, so the
+     * admin transaction-cost column populates without a PAYOUTS-ITEM event.
+     */
+    public function test_batch_success_records_fee_for_single_payment_batch(): void
+    {
+        $this->mockPayPalClient();
+        $payout = $this->pendingPayout('BATCH-FEE');
+
+        $this->postWebhook([
+            'id' => 'WH_'.uniqid(),
+            'event_type' => 'PAYMENT.PAYOUTSBATCH.SUCCESS',
+            'resource' => [
+                'payout_batch_id' => 'BATCH-FEE',
+                'batch_status' => 'SUCCESS',
+                'batch_header' => [
+                    'payments' => 1,
+                    'fees' => ['currency' => 'USD', 'value' => '0.25'],
+                ],
+            ],
+        ])->assertOk();
+
+        $fresh = $payout->fresh();
+        $this->assertEquals(0.25, (float) $fresh->fee_amount);
+        $this->assertEquals(49.75, (float) $fresh->net_amount);
+        $this->assertEquals(0.5, (float) $fresh->fee_percent);
+        $this->assertSame('paypal', $fresh->fee_source);
+    }
+
+    /**
+     * The batch fee is a whole-batch total, so a multi-payment batch must not
+     * attribute it per row (that would over-count); the item webhook/sync fills it.
+     */
+    public function test_batch_fee_is_not_applied_to_multi_payment_batch(): void
+    {
+        $this->mockPayPalClient();
+        $payout = $this->pendingPayout('BATCH-MULTI');
+
+        $this->postWebhook([
+            'id' => 'WH_'.uniqid(),
+            'event_type' => 'PAYMENT.PAYOUTSBATCH.SUCCESS',
+            'resource' => [
+                'payout_batch_id' => 'BATCH-MULTI',
+                'batch_status' => 'SUCCESS',
+                'batch_header' => [
+                    'payments' => 3,
+                    'fees' => ['currency' => 'USD', 'value' => '-0.75'],
+                ],
+            ],
+        ])->assertOk();
+
+        $fresh = $payout->fresh();
+        $this->assertNull($fresh->fee_amount);
+        $this->assertNull($fresh->net_amount);
+    }
+
     public function test_item_unknown_payout_id_is_ignored_gracefully(): void
     {
         $this->mockPayPalClient();
