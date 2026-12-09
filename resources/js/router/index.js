@@ -1,7 +1,7 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import DefaultLayout from '@/layouts/default.vue'
 import AdminLayout from '@/layouts/admin.vue'
+import DefaultLayout from '@/layouts/default.vue'
 import { useAuthStore } from '@/stores/authStore'
+import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
     {
@@ -117,13 +117,13 @@ const routes = [
         component: AdminLayout,
         meta: { requiresAuth: true, requiresAdmin: true },
         children: [
-            { path: '', redirect: '/admin/index' },
             {
-                path: 'index',
+                path: '',
                 name: 'admin-index',
                 component: () => import('@/pages/admin/index.vue'),
                 meta: { titleKey: 'pageTitles.adminDashboard' },
             },
+            { path: 'index', redirect: '/admin' },
             {
                 path: 'transactions',
                 name: 'admin-transactions',
