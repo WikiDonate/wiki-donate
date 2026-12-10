@@ -13,7 +13,7 @@
                 </div>
                 <nav class="py-2">
                     <button
-                        v-for="(step, index) in steps"
+                        v-for="(step, index) in displaySteps"
                         :key="index"
                         class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-indigo-50 transition"
                         :class="
@@ -52,7 +52,7 @@
                     <!-- Step Details -->
                     <div class="space-y-12">
                         <div
-                            v-for="(step, index) in steps"
+                            v-for="(step, index) in displaySteps"
                             :id="`step-${index}`"
                             :key="index"
                             class="flex flex-col md:flex-row items-center gap-6 md:gap-10 scroll-mt-6"
@@ -105,13 +105,18 @@
 
 <script setup>
     import { useI18n } from 'vue-i18n'
+    import { usePageContentTranslation } from '~/composables/usePageContentTranslation'
     import api from '~/config/apiConfig'
 
-    const { t } = useI18n()
+    const { t, locale } = useI18n()
     const router = useRouter()
     const activeSection = ref('step-0')
     const steps = ref([])
     const loading = ref(true)
+
+    // Auto-translate the DB steps into the active language (Google, in-memory).
+    const { translatedSteps } = usePageContentTranslation(steps, locale)
+    const displaySteps = computed(() => translatedSteps.value || steps.value)
 
     const scrollToSection = (sectionId) => {
         const element = document.getElementById(sectionId)
