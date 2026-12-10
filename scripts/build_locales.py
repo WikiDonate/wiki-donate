@@ -124,7 +124,7 @@ SEEDS = {
     'nav.logout': 'লগআউট',
     'home.title': 'WikiDonate — দাতব্য সংস্থা আবিষ্কার করুন',
     'main.title': 'মূল পাতা', 'main.welcome': 'WikiDonate-এ স্বাগতম',
-    'main.howToUse': 'WikiDonate ব্যবহারের নিয়ম', 'main.foundingDocument': 'প্রতিষ্ঠার দলিল',
+    'main.howToUse': 'WikiDonate ব্যবহারের নিয়ম', 'main.aboutUs': 'আমাদের সম্পর্কে',
     'main.githubRepository': 'GitHub রিপোজিটরি',
     'profile.title': 'প্রোফাইল বিবরণ', 'profile.yourInformation': 'আপনার তথ্য',
     'profile.fullName': 'পুরো নাম', 'profile.fullNamePlaceholder': 'পুরো নাম লিখুন',
