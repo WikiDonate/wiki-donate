@@ -25,7 +25,7 @@
                     class="flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-full text-white font-semibold bg-green-800 hover:bg-green-900 transition"
                 >
                     <font-awesome-icon :icon="['fas', 'file']" class="w-5 h-5" />
-                    {{ t('main.foundingDocument') }}
+                    {{ t('main.aboutUs') }}
                 </a>
                 <a
                     href="https://github.com/WikiDonate/wiki-donate"
