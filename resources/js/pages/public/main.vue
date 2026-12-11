@@ -20,7 +20,7 @@
                     {{ t('main.howToUse') }}
                 </NuxtLink>
                 <a
-                    href="https://efy.koc.mybluehost.me/elementor-3694/"
+                    href="https://theoriacenter.org/projects.html"
                     target="_blank"
                     class="flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-full text-white font-semibold bg-green-800 hover:bg-green-900 transition"
                 >
