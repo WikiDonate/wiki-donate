@@ -7,13 +7,11 @@ use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Refund donations whose organization share is still unpaid after the
- * admin-configured deadline.
+ * Refund donations whose organization share is still unpaid after the deadline.
  *
- * The deadline (config donations.refund_after_days / DONATION_REFUND_AFTER_DAYS)
- * is measured per donation from its completion time. Only the still-unpaid
- * portion of each donation's organization share is refunded; a refunded share
- * leaves the payout balance, so the organization can no longer be paid for it.
+ * Deadline is per donation, counted from completion (donations.refund_after_days
+ * / DONATION_REFUND_AFTER_DAYS). Only the still-unpaid share is refunded, which
+ * leaves the payout balance so the org can no longer be paid for it.
  */
 class RefundOverdueDonations extends Command
 {
