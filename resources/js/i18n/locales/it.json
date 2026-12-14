@@ -314,14 +314,14 @@
         "savedSuccess": "Articolo salvato con successo!",
         "saveFailed": "Impossibile salvare l'articolo",
         "saveError": "Si è verificato un errore durante il salvataggio",
-        "sortPopular": "Il più popolare",
         "sortRecent": "Creato di recente",
         "sortMostDonations": "La maggior parte delle donazioni",
         "sortMostRaised": "Il più sollevato",
         "sortOldest": "Prima il più vecchio",
         "totalDonatedTooltip": "Totale raccolto per questa formula",
         "donationCountTooltip": "Donazioni completate",
-        "donationsCount": "Donazioni {count}"
+        "donationsCount": "Donazioni {count}",
+        "raised": "raccolti"
     },
     "formula": {
         "addAtLeastOne": "Aggiungi almeno un'organizzazione",

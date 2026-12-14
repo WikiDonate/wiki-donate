@@ -314,14 +314,14 @@
         "savedSuccess": "Статья успешно сохранена!",
         "saveFailed": "Не удалось сохранить статью",
         "saveError": "Произошла ошибка при сохранении",
-        "sortPopular": "Самый популярный",
         "sortRecent": "Недавно создано",
         "sortMostDonations": "Большинство пожертвований",
         "sortMostRaised": "Самый поднятый",
         "sortOldest": "Сначала самый старый",
         "totalDonatedTooltip": "Всего собрано по этой формуле",
         "donationCountTooltip": "Завершенные пожертвования",
-        "donationsCount": "{count} пожертвования"
+        "donationsCount": "{count} пожертвования",
+        "raised": "собрано"
     },
     "formula": {
         "addAtLeastOne": "Добавьте хотя бы одну организацию",

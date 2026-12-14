@@ -314,14 +314,14 @@
         "savedSuccess": "تم حفظ المقالة بنجاح!",
         "saveFailed": "فشل حفظ المقالة",
         "saveError": "حدث خطأ أثناء الحفظ",
-        "sortPopular": "الأكثر شعبية",
         "sortRecent": "تم إنشاؤها مؤخرًا",
         "sortMostDonations": "معظم التبرعات",
         "sortMostRaised": "الأكثر رفعا",
         "sortOldest": "الأقدم أولاً",
         "totalDonatedTooltip": "المجموع المرفوع لهذه الصيغة",
         "donationCountTooltip": "التبرعات المكتملة",
-        "donationsCount": "تبرعات {count}"
+        "donationsCount": "تبرعات {count}",
+        "raised": "تم جمعها"
     },
     "formula": {
         "addAtLeastOne": "أضف مؤسسة واحدة على الأقل",

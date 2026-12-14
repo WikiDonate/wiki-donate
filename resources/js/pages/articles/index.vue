@@ -52,6 +52,7 @@
                                 >
                                     <font-awesome-icon :icon="['fas', 'coins']" class="w-3 h-3" />
                                     {{ formatAmount(formula.total_donated) }}
+                                    {{ t('article.raised') }}
                                 </span>
                                 <span
                                     class="inline-flex items-center gap-1 text-xs font-medium text-gray-500"
@@ -72,17 +73,6 @@
                                     <font-awesome-icon :icon="['fas', 'heart']" class="w-3 h-3" />
                                     <span>{{ t('article.donate') }}</span>
                                 </Button>
-                                <span
-                                    v-if="formula.is_edited"
-                                    class="inline-flex items-center gap-1 text-xs font-semibold text-red-600"
-                                    title="article.editedTooltip"
-                                >
-                                    <font-awesome-icon
-                                        :icon="['fas', 'circle-exclamation']"
-                                        class="w-3 h-3"
-                                    />
-                                    {{ t('article.editedByUser') }}
-                                </span>
                             </div>
 
                             <div class="flex items-center gap-3 sm:gap-4 pb-1 sm:pb-0">
@@ -175,7 +165,7 @@
                                         {{ t('article.details') }}
                                     </p>
                                     <p class="text-sm text-gray-700 italic">
-                                        {{ formula.details }}
+                                        <TranslatedText :text="formula.details" />
                                     </p>
                                 </div>
                             </div>
@@ -285,9 +275,8 @@
     const submittingDelete = ref(false)
 
     const donationFormulas = ref([])
-    const sortBy = ref('popular')
+    const sortBy = ref('donations')
     const sortOptions = [
-        { value: 'popular', labelKey: 'article.sortPopular', icon: ['fas', 'fire'] },
         { value: 'donations', labelKey: 'article.sortMostDonations', icon: ['fas', 'heart'] },
         { value: 'raised', labelKey: 'article.sortMostRaised', icon: ['fas', 'dollar-sign'] },
         { value: 'recent', labelKey: 'article.sortRecent', icon: ['fas', 'clock'] },

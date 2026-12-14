@@ -4,6 +4,7 @@ use App\Http\Controllers\v1\ArticleController;
 use App\Http\Controllers\v1\AuthController;
 use App\Http\Controllers\v1\ContactController;
 use App\Http\Controllers\v1\DonationFormulaController;
+use App\Http\Controllers\v1\IntegrationMailController;
 use App\Http\Controllers\v1\OrganizationSearchController;
 use App\Http\Controllers\v1\PageController;
 use App\Http\Controllers\v1\PaymentController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\v1\PaymentWebhookController;
 use App\Http\Controllers\v1\UserController;
 use App\Http\Middleware\FreshAuthGuard;
 use App\Http\Middleware\OptionalAuth;
+use App\Http\Middleware\ResolveMailIntegrationProject;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -100,6 +102,10 @@ Route::prefix('v1')->group(function () {
 
     // Public page content
     Route::get('page-contents/{page}', [PageController::class, 'show']);
+
+    // Third-party mail send: project resolved from the browser Origin host.
+    Route::post('integrations/mail/send', [IntegrationMailController::class, 'send'])
+        ->middleware([ResolveMailIntegrationProject::class, 'throttle:mail-integration']);
 
     // Role-specific route files (loaded inside v1 prefix)
     require __DIR__.'/api/admin.php';

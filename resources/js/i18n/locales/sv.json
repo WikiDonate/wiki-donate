@@ -314,14 +314,14 @@
         "savedSuccess": "Artikeln har sparats!",
         "saveFailed": "Det gick inte att spara artikeln",
         "saveError": "Ett fel uppstod när du sparade",
-        "sortPopular": "Mest populära",
         "sortRecent": "Nyligen skapad",
         "sortMostDonations": "De flesta donationer",
         "sortMostRaised": "Mest uppvuxen",
         "sortOldest": "Äldst först",
         "totalDonatedTooltip": "Totalt höjt för denna formel",
         "donationCountTooltip": "Genomförda donationer",
-        "donationsCount": "{count} donationer"
+        "donationsCount": "{count} donationer",
+        "raised": "insamlade"
     },
     "formula": {
         "addAtLeastOne": "Lägg till minst en organisation",

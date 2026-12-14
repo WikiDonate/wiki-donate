@@ -314,14 +314,14 @@
         "savedSuccess": "Artikel berjaya disimpan!",
         "saveFailed": "Gagal menyimpan artikel",
         "saveError": "Ralat berlaku semasa menyimpan",
-        "sortPopular": "Paling Popular",
         "sortRecent": "Baru Dicipta",
         "sortMostDonations": "Kebanyakan Derma",
         "sortMostRaised": "Paling Dibesarkan",
         "sortOldest": "Tertua Pertama",
         "totalDonatedTooltip": "Jumlah yang diperoleh untuk formula ini",
         "donationCountTooltip": "Selesai sumbangan",
-        "donationsCount": "Derma {count}"
+        "donationsCount": "Derma {count}",
+        "raised": "dikumpul"
     },
     "formula": {
         "addAtLeastOne": "Tambah sekurang-kurangnya satu organisasi",
