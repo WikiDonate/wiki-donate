@@ -47,7 +47,7 @@
                         v-if="details"
                         class="mt-2 pt-2 border-t border-indigo-200 text-xs text-gray-500 italic"
                     >
-                        {{ details }}
+                        <TranslatedText :text="details" />
                     </p>
                 </div>
             </div>

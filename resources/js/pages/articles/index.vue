@@ -165,7 +165,7 @@
                                         {{ t('article.details') }}
                                     </p>
                                     <p class="text-sm text-gray-700 italic">
-                                        {{ formula.details }}
+                                        <TranslatedText :text="formula.details" />
                                     </p>
                                 </div>
                             </div>

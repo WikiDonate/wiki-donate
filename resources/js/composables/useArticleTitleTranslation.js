@@ -1,33 +1,5 @@
 import { ref, watch } from 'vue'
-
-// Google's free dictionary endpoint — the same one scripts/translate_locales.py
-// uses. It needs no API key and no DB table; translations are kept in memory
-// for the session only.
-const TRANSLATE_ENDPOINT = 'https://clients5.google.com/translate_a/t'
-
-// Google expects these codes; our locale list mostly matches, except the two
-// Chinese variants which it wants as "zh-CN" / "zh-TW" (already correct here).
-const toGoogleCode = (locale) => locale
-
-// Session-scoped memo so switching back to a locale never re-hits the network.
-const cache = new Map()
-
-const cacheKey = (target, text) => `${target}:${text}`
-
-async function requestTranslation(text, target, signal) {
-    const url =
-        `${TRANSLATE_ENDPOINT}?client=dict-chrome-ex&sl=en&tl=${encodeURIComponent(target)}` +
-        `&q=${encodeURIComponent(text)}`
-
-    const response = await fetch(url, { signal })
-    if (!response.ok) throw new Error(`[translate] HTTP ${response.status}`)
-
-    const data = await response.json()
-    // The endpoint returns ["translated"] or [["translated", ...]] depending on input.
-    if (Array.isArray(data?.[0])) return data[0][0]
-    if (typeof data?.[0] === 'string') return data[0]
-    return text
-}
+import { translateText } from '~/utils/googleTranslate'
 
 /**
  * Translate an article title into the active locale via Google's free endpoint.
@@ -52,30 +24,17 @@ export function useArticleTitleTranslation(sourceTitle, locale) {
             return
         }
 
-        const key = cacheKey(target, text)
-        if (cache.has(key)) {
-            translatedTitle.value = cache.get(key)
-            isTranslating.value = false
-            return
-        }
-
         const activeController = new AbortController()
         controller = activeController
         isTranslating.value = true
 
         try {
-            const result = await requestTranslation(
-                text,
-                toGoogleCode(target),
-                activeController.signal,
-            )
-            cache.set(key, result)
-            translatedTitle.value = result
-        } catch (error) {
-            // Aborts are expected on rapid locale/title changes; stay silent.
-            if (error.name !== 'AbortError' && import.meta.env.DEV) {
-                console.error('[translate] Failed to translate article title:', error)
+            const result = await translateText(text, target, activeController.signal)
+            if (controller === activeController) {
+                translatedTitle.value = result
             }
+        } catch {
+            // Aborts are expected on rapid locale/title changes; stay silent.
         } finally {
             if (controller === activeController) {
                 controller = null

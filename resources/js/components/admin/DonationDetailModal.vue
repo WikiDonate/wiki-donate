@@ -135,7 +135,9 @@
                     </h4>
                 </div>
                 <div class="px-4 py-3">
-                    <p class="text-gray-600 text-sm">{{ donation.details }}</p>
+                    <p class="text-gray-600 text-sm">
+                        <TranslatedText :text="donation.details" />
+                    </p>
                 </div>
             </div>
         </div>
