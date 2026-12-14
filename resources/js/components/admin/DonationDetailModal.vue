@@ -62,10 +62,20 @@
                 v-if="donation.formula && donation.formula.length"
                 class="border border-gray-100 rounded-xl overflow-hidden"
             >
-                <div class="bg-gray-50 px-4 py-3 border-b border-gray-100">
+                <div
+                    class="bg-gray-50 px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2"
+                >
                     <h4 class="text-sm font-semibold text-gray-700">
                         {{ t('admin.distributionFormula') }}
                     </h4>
+                    <span
+                        v-if="donation.formula_is_edited"
+                        class="inline-flex items-center gap-1 text-xs font-semibold text-red-600"
+                        :title="t('article.editedTooltip')"
+                    >
+                        <font-awesome-icon :icon="['fas', 'circle-exclamation']" class="w-3 h-3" />
+                        {{ t('article.editedByUser') }}
+                    </span>
                 </div>
                 <div class="divide-y divide-gray-50">
                     <div

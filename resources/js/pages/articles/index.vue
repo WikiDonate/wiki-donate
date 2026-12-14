@@ -73,17 +73,6 @@
                                     <font-awesome-icon :icon="['fas', 'heart']" class="w-3 h-3" />
                                     <span>{{ t('article.donate') }}</span>
                                 </Button>
-                                <span
-                                    v-if="formula.is_edited"
-                                    class="inline-flex items-center gap-1 text-xs font-semibold text-red-600"
-                                    title="article.editedTooltip"
-                                >
-                                    <font-awesome-icon
-                                        :icon="['fas', 'circle-exclamation']"
-                                        class="w-3 h-3"
-                                    />
-                                    {{ t('article.editedByUser') }}
-                                </span>
                             </div>
 
                             <div class="flex items-center gap-3 sm:gap-4 pb-1 sm:pb-0">
