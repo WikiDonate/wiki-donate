@@ -17,62 +17,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
-    /**
-     * @OA\Post(
-     *     path="/api/v1/login",
-     *     operationId="loginUser",
-     *     tags={"Auth"},
-     *     summary="Login a user",
-     *     description="Authenticates a user and returns a token",
-     *
-     *     @OA\RequestBody(
-     *         required=true,
-     *
-     *         @OA\JsonContent(
-     *             required={"username","password"},
-     *
-     *             @OA\Property(property="username", type="string", example="john_doe"),
-     *             @OA\Property(property="password", type="string", example="strongPassword123")
-     *         )
-     *     ),
-     *
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful login",
-     *
-     *         @OA\JsonContent(
-     *
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="User logged successfully"),
-     *             @OA\Property(property="data", type="object")
-     *         )
-     *     ),
-     *
-     *     @OA\Response(
-     *         response=422,
-     *         description="Validation Error",
-     *
-     *         @OA\JsonContent(
-     *
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Error"),
-     *             @OA\Property(property="errors", type="array", @OA\Items(type="string"))
-     *         )
-     *     ),
-     *
-     *     @OA\Response(
-     *         response=417,
-     *         description="Exceptions error",
-     *
-     *         @OA\JsonContent(
-     *
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Exceptions error"),
-     *             @OA\Property(property="errors", type="array", @OA\Items(type="string"))
-     *         )
-     *     )
-     * )
-     */
     public function login(Request $request)
     {
         try {
@@ -153,39 +97,6 @@ class AuthController extends Controller
         }
     }
 
-    /**
-     * @OA\Post(
-     *     path="/api/v1/logout",
-     *     operationId="logoutUser",
-     *     tags={"Auth"},
-     *     security={{"sanctum":{}}},
-     *     summary="Logout a user",
-     *     description="Logs out the authenticated user and deletes the access token",
-     *
-     *     @OA\Response(
-     *         response=200,
-     *         description="Successful logout",
-     *
-     *         @OA\JsonContent(
-     *
-     *             @OA\Property(property="success", type="boolean", example=true),
-     *             @OA\Property(property="message", type="string", example="User logged out successfully")
-     *         )
-     *     ),
-     *
-     *     @OA\Response(
-     *         response=417,
-     *         description="Exceptions error",
-     *
-     *         @OA\JsonContent(
-     *
-     *             @OA\Property(property="success", type="boolean", example=false),
-     *             @OA\Property(property="message", type="string", example="Error"),
-     *             @OA\Property(property="errors", type="array", @OA\Items(type="string"))
-     *         )
-     *     )
-     * )
-     */
     public function logout(Request $request)
     {
         try {

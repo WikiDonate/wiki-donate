@@ -156,7 +156,7 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
   - components: `components/{ui,layout,forms,article,organization,donation,admin}`.
   - services: `app/Services/{Charity,Organization,Payment,Payout}` — `PayPalClient` is `App\Services\Payment\PayPalClient`, `CharitySearchService` is `App\Services\Charity\CharitySearchService`.
 - i18n: `vue-i18n`, **42** locales in `resources/js/i18n/locales/`, lazily loaded via `import.meta.glob`; RTL list (`ar, ur, he, fa`) in `index.js`. Don't re-add the legacy Google Translate widget. Regenerate with `scripts/build_locales.py`, backfill with `scripts/backfill_locales.py`. Adding a key to `en.json` alone fails `PaymentMethodLocaleTest` (it requires every locale to carry the exact same key set) — run the backfill script before finishing.
-- Swagger UI at `/api/documentation` (`darkaonline/l5-swagger`).
+- Swagger UI at `/api/documentation` (`darkaonline/l5-swagger`, swagger-php 7). Annotations MUST use the non-deprecated `OpenApi\Spec` attributes (`use OpenApi\Spec as OA;`, `#[OA\Operation\Post(...)]`, `OA\MediaType\Json`, `OA\Schema`) — `OpenApi\Attributes` and `@OA\` docblocks are deprecated/ignored in swagger-php 7. `config/l5-swagger.php` keeps `'mode' => 'spec'` under `defaults.scanOptions`, and root `#[OA\Info]` stays in `app/Http/Controllers/Controller.php` (don't move/remove it). Regenerate with `php artisan l5-swagger:generate` after annotation changes.
 
 ## Conventions
 
