@@ -105,6 +105,11 @@ return [
         ],
 
         'scanOptions' => [
+            /*
+             * Read the non-deprecated OpenApi\Spec attributes (swagger-php 7+).
+             */
+            'mode' => 'spec',
+
             /**
              * Configuration for default processors. Allows to pass processors configuration to swagger-php.
              *

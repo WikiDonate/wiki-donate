@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\UserFacingException;
 use Exception;
-use OpenApi\Attributes as OA;
+use OpenApi\Spec as OA;
 
 #[OA\Info(
     title: 'Wiki Donate API',
     version: '1.0'
 )]
+
 abstract class Controller
 {
     /**
