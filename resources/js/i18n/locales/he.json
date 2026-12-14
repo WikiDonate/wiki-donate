@@ -314,14 +314,14 @@
         "savedSuccess": "המאמר נשמר בהצלחה!",
         "saveFailed": "שמירת המאמר נכשלה",
         "saveError": "אירעה שגיאה במהלך השמירה",
-        "sortPopular": "הכי פופולרי",
         "sortRecent": "נוצר לאחרונה",
         "sortMostDonations": "רוב התרומות",
         "sortMostRaised": "הכי גדל",
         "sortOldest": "הישן ביותר ראשון",
         "totalDonatedTooltip": "סך הכל הועלה עבור הנוסחה הזו",
         "donationCountTooltip": "הושלמו תרומות",
-        "donationsCount": "תרומות {count}"
+        "donationsCount": "תרומות {count}",
+        "raised": "גויסו"
     },
     "formula": {
         "addAtLeastOne": "הוסף לפחות ארגון אחד",

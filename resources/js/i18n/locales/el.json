@@ -314,14 +314,14 @@
         "savedSuccess": "Το άρθρο αποθηκεύτηκε με επιτυχία!",
         "saveFailed": "Αποτυχία αποθήκευσης άρθρου",
         "saveError": "Παρουσιάστηκε σφάλμα κατά την αποθήκευση",
-        "sortPopular": "Δημοφιλέστερο",
         "sortRecent": "Δημιουργήθηκε πρόσφατα",
         "sortMostDonations": "Οι περισσότερες δωρεές",
         "sortMostRaised": "Πιο Μεγαλωμένοι",
         "sortOldest": "Πρώτος παλαιότερος",
         "totalDonatedTooltip": "Σύνολο που συγκεντρώθηκε για αυτόν τον τύπο",
         "donationCountTooltip": "Ολοκληρωμένες δωρεές",
-        "donationsCount": "{count} δωρεές"
+        "donationsCount": "{count} δωρεές",
+        "raised": "Συγκεντρώθηκαν"
     },
     "formula": {
         "addAtLeastOne": "Προσθέστε τουλάχιστον έναν οργανισμό",

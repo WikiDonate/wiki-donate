@@ -314,14 +314,14 @@
         "savedSuccess": "Kifungu kimehifadhiwa!",
         "saveFailed": "Imeshindwa kuhifadhi makala",
         "saveError": "Hitilafu imetokea wakati wa kuhifadhi",
-        "sortPopular": "Maarufu Zaidi",
         "sortRecent": "Iliyoundwa Hivi Karibuni",
         "sortMostDonations": "Michango mingi",
         "sortMostRaised": "Iliyoinuliwa Zaidi",
         "sortOldest": "Mzee Kwanza",
         "totalDonatedTooltip": "Jumla iliyokusanywa kwa fomula hii",
         "donationCountTooltip": "Michango iliyokamilishwa",
-        "donationsCount": "Michango ya {count}"
+        "donationsCount": "Michango ya {count}",
+        "raised": "zilizokusanywa"
     },
     "formula": {
         "addAtLeastOne": "Ongeza angalau shirika moja",

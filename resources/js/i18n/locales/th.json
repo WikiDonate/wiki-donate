@@ -314,14 +314,14 @@
         "savedSuccess": "บันทึกบทความเรียบร้อยแล้ว!",
         "saveFailed": "ไม่สามารถบันทึกบทความได้",
         "saveError": "เกิดข้อผิดพลาดขณะบันทึก",
-        "sortPopular": "ยอดนิยมที่สุด",
         "sortRecent": "สร้างล่าสุด",
         "sortMostDonations": "บริจาคมากที่สุด",
         "sortMostRaised": "เลี้ยงมากที่สุด",
         "sortOldest": "เก่าแก่ที่สุดก่อน",
         "totalDonatedTooltip": "ยอดรวมที่เพิ่มขึ้นสำหรับสูตรนี้",
         "donationCountTooltip": "บริจาคเสร็จแล้ว",
-        "donationsCount": "การบริจาค {count}"
+        "donationsCount": "การบริจาค {count}",
+        "raised": "ระดมทุน"
     },
     "formula": {
         "addAtLeastOne": "เพิ่มอย่างน้อยหนึ่งองค์กร",

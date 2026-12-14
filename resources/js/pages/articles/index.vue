@@ -52,6 +52,7 @@
                                 >
                                     <font-awesome-icon :icon="['fas', 'coins']" class="w-3 h-3" />
                                     {{ formatAmount(formula.total_donated) }}
+                                    {{ t('article.raised') }}
                                 </span>
                                 <span
                                     class="inline-flex items-center gap-1 text-xs font-medium text-gray-500"
@@ -285,9 +286,8 @@
     const submittingDelete = ref(false)
 
     const donationFormulas = ref([])
-    const sortBy = ref('popular')
+    const sortBy = ref('donations')
     const sortOptions = [
-        { value: 'popular', labelKey: 'article.sortPopular', icon: ['fas', 'fire'] },
         { value: 'donations', labelKey: 'article.sortMostDonations', icon: ['fas', 'heart'] },
         { value: 'raised', labelKey: 'article.sortMostRaised', icon: ['fas', 'dollar-sign'] },
         { value: 'recent', labelKey: 'article.sortRecent', icon: ['fas', 'clock'] },
