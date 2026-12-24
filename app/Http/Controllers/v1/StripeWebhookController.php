@@ -7,6 +7,7 @@ use App\Models\Donation;
 use App\Models\PaymentWebhookEvent;
 use App\Models\TransactionLog;
 use App\Services\Ledger\LedgerService;
+use App\Services\Payment\DonationNotifier;
 use App\Services\Payment\PaymentCredentials;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -178,6 +179,7 @@ class StripeWebhookController extends Controller
 
         // Look for existing donation by session ID
         $donation = Donation::gateway('stripe', $session->id)->first();
+        $isNewCompletion = false;
 
         if (! $donation) {
             // Build metadata from session metadata
@@ -221,11 +223,13 @@ class StripeWebhookController extends Controller
                     'formula_uuid' => isset($sessionMetadata->formula_uuid) ? $sessionMetadata->formula_uuid : null,
                 ],
             ]);
+            $isNewCompletion = true;
         } else {
             // Duplicate delivery path: the donation already exists. Only the
             // payment status is refreshed; metadata (including the formula
             // snapshot) is intentionally left untouched so a re-delivery can
             // never overwrite the snapshot frozen at the original completion.
+            $isNewCompletion = ! $donation->isCompleted();
             $donation->update([
                 'status' => 'completed',
                 'completed_at' => $donation->completed_at ?? now(),
@@ -260,6 +264,10 @@ class StripeWebhookController extends Controller
         ]);
 
         app(LedgerService::class)->recordDonation($donation);
+
+        if ($isNewCompletion) {
+            DonationNotifier::notifyCompleted($donation);
+        }
 
         Log::info('Donation recorded from checkout session', [
             'donation_id' => $donation->id,
