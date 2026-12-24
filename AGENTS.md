@@ -16,7 +16,7 @@ Branches: `main` is the deploy branch and may lag; `develop` is the active featu
 - **Backend:** PHP 8.3+ (CI runs 8.4), Laravel 13. Eloquent models, service classes (`app/Services/`), Artisan console commands.
 - **Auth:** `laravel/sanctum` (SPA bearer tokens) + `spatie/laravel-permission` (roles).
 - **Payments:** `stripe/stripe-php`, plus a custom PayPal client. Gateway config lives in the DB, not env.
-- **API docs:** `darkaonline/l5-swagger` (Swagger UI at `/api/documentation`).
+- **API docs:** `darkaonline/l5-swagger` + `zircote/swagger-php` 7 (Swagger UI at `/api/documentation`; annotations use `OpenApi\Spec` attributes, `mode => 'spec'`).
 - **Frontend:** Vue 3 (Composition API, `<script setup>`), Vue Router 5, Pinia (+ `pinia-plugin-persistedstate`), vue-i18n, vee-validate + yup, axios, `@vueuse/head`, vue-toast-notification, FontAwesome, `@stripe/stripe-js`.
 - **Build/CSS:** Vite 8, `laravel-vite-plugin`, Tailwind CSS 4 (`@tailwindcss/vite`), `unplugin-auto-import`, `unplugin-vue-components` (auto-registers all `components/**/*.vue`).
 - **Database:** MySQL in production/dev; tests run on sqlite `:memory:`.
@@ -33,9 +33,9 @@ app/
 │                              payments:cleanup-pending-orders, paypal:verify-credentials, …)
 ├── Http/
 │   ├── Controllers/v1/        API controllers (Admin/ = admin-only)
-│   ├── Middleware/            FreshAuthGuard, OptionalAuth, SecurityHeaders
-│   ├── Requests/              form-request validation
-│   └── Resources/             API resources
+│   ├── Middleware/            FreshAuthGuard, OptionalAuth, SecurityHeaders,
+│   │                          ResolveMailIntegrationProject
+│   └── Resources/             API resources (validation is inline via Validator::make)
 ├── Models/                    Eloquent models
 ├── Services/                  business logic (keep controllers thin)
 │   ├── Charity/               external charity lookup (CharitySearchService, VerifiedCharitySearchService)
@@ -46,11 +46,12 @@ app/
 │   │                          Providers/ (PayPalProvider, StripeProvider)
 │   └── Payout/                balances, ledger, reconciliation (OrganizationPayoutService,
 │                              OrganizationPayoutDestinationService, PayPalPayoutEvent)
-├── Mail/  Observers/  Rules/  Exceptions/  Providers/  Contracts/
+├── Mail/                      Mailables (VerificationEmail, IntegrationMail, …)
+├── Observers/  Rules/  Exceptions/  Providers/  Contracts/
 └── helpers.php
 routes/                        api.php + api/{admin,editor}.php, web.php
 config/                        donations.php, services.php, l5-swagger.php, permission.php, cors.php, …
-database/                      migrations (64), seeders, factories
+database/                      migrations (65), seeders, factories
 resources/js/                  the Vue SPA (see below)
 resources/views/app.blade.php  SPA entry
 scripts/                       smoke-endpoints.sh, deploy.sh, locale build/backfill/translate Python
@@ -105,6 +106,7 @@ npm run lint               # eslint resources/js
 npm run format             # prettier --write resources/js
 npm run format:check       # prettier --check resources/js
 npm run build              # Vite production build (also used as a build-check in CI)
+php artisan l5-swagger:generate  # regenerate Swagger docs after OpenAPI annotation changes
 ```
 
 These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php artisan test --compact`; frontend job runs `npm run lint`, `npm run format:check`, `npm run build`). CI (PHP 8.4 / Node 22) gates `deploy.yml`; deploy runs on the VPS: composer, `npm ci` + build, `php artisan migrate --force`, cache rebuild.
@@ -120,7 +122,7 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
 - **Modular & service-based.** Keep controllers/views thin — business logic lives in `app/Services/` (grouped by domain), requests in `app/Http/Requests/`. On the SPA, split UI into small single-responsibility components and move reusable logic into `composables/` or `stores/`. Follow the existing page/component folder grouping (`pages/{public,auth,account,articles,payment,admin}`, `components/{ui,layout,forms,article,organization,donation,admin}`).
 - **DRY & reuse before creating.** Extract shared logic into service methods, traits, composables, or UI components instead of duplicating it. `resources/js/services/*.js` are thin axios wrappers — add a method there rather than calling axios inline.
 - **Clean code & naming.** Clear, meaningful names for variables, functions, classes, files, and components. No vague abbreviations, no magic numbers/strings — use named constants or config.
-- **Short, meaningful comments.** Comment the *why* — non-obvious logic, money-safety invariants, edge cases, and trade-offs — in a line or two. Don't narrate the obvious or restate what the code already says; don't strip rationale that a future agent needs to avoid a regression.
+- **Short, meaningful comments.** Comment the _why_ — non-obvious logic, money-safety invariants, edge cases, and trade-offs — in a line or two. Don't narrate the obvious or restate what the code already says; don't strip rationale that a future agent needs to avoid a regression.
 - **Well-structured & maintainable.** Keep functions/methods concise and enforce separation of concerns (controllers → services → models). Follow the framework's standard layout rather than inventing new top-level folders.
 - Pint uses the `laravel` preset (`pint.json`). Return generic 500 messages; don't expose `$e->getMessage()` to clients.
 - Prettier: `.prettierrc` is authoritative (no-semi, single quotes, 4 spaces, width 100, trailing commas, `vueIndentScriptAndStyle`). `.prettierrc.cjs` is a stale duplicate — don't edit it.
@@ -130,15 +132,15 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
 ## Agent Operating Rules (Mandatory)
 
 - **Dynamic Role Assignment.** Automatically adopt the most appropriate engineering role (e.g., Frontend Engineer, Backend Architect, Full-Stack Developer, QA Engineer, DevOps) based on the user's current task or prompt.
-- **Step-by-Step Execution & Progress Reporting.** For long or multi-step tasks, break the work into clear steps, execute them one by one, and report progress after each step so the user can easily review the code and understand what happened.
+- **Step-by-Step Execution & Progress Reporting.** For long or multi-step tasks, break the work into clear steps, execute them one by one, and report progress clearly after each step so the user can easily review the code and understand what happened.
 - **Follow Coding Best Practices.** Strictly write clean, modular, reusable, and well-structured code with meaningful variable and function names, short and meaningful comments where helpful, proper separation of concerns, and idiomatic framework patterns.
 - **Keep `AGENTS.md` Updated.** Whenever new technologies, packages, or architectural patterns are introduced to the project, update `AGENTS.md` accordingly.
-- **Strict Development Workflow.** Always follow this exact sequence when making changes:
-  1. **Code:** Implement the requested feature or fix following existing project conventions and coding best practices.
-  2. **Test:** Write or update tests as needed and run the project's test suite (`php artisan test`) to verify everything passes.
-  3. **Format & Validate:** Run the project's configured formatter, linter, and static analyzer before finishing — `./vendor/bin/pint --test`, `npm run lint`, `npm run format:check`, and `npm run build`. (No typechecker exists in this repo.)
-- **Git Restrictions.** **NEVER** run `git commit` or `git push`. Leave all changes uncommitted so the user can review and commit them manually.
-- **Change Summary.** Upon completing any task, provide a clear, structured summary of what was changed, which files were modified/created, and the verification steps run. List the files changed, what changed in each, and the reason (why it was needed), followed by the verification results. Keep it concise but explain the rationale — the user uses it to learn the project.
+- **Strict Development Workflow.** Always follow this exact sequence when starting a new task or making changes: 0. **Branch First:** On any new task, create and switch to a new feature branch (e.g., `feat/<short-task-name>` or `fix/<short-task-name>`) from an up-to-date base branch before starting work.
+    1. **Code:** Implement the requested feature or fix following existing project conventions and coding best practices.
+    2. **Test:** Write or update tests as needed and run the project's test suite (`php artisan test`) to verify everything passes.
+    3. **Format & Validate:** Run the project's configured formatter, linter, and static analyzer before finishing — `./vendor/bin/pint --test`, `npm run lint`, `npm run format:check`, and `npm run build`. (No typechecker exists in this repo.)
+- **Git Restrictions.** NEVER run `git commit` or `git push`. Leave all changes uncommitted so the user can review and commit them manually.
+- **Change Summary.** Upon completing any task, provide a clear, structured summary of what was changed, which files were modified/created, and the verification steps run so the user can easily review the work. List the files changed, what changed in each, and the reason (why it was needed), followed by the verification results. Keep it concise but explain the rationale — the user uses it to learn the project.
 
 ## Architecture
 
@@ -152,11 +154,13 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
 - `definePageMeta` / `navigateTo` in `resources/js/shims.js` are no-ops auto-imported by Vite. Authorization is router meta only — never rely on `definePageMeta({middleware:'auth'})`.
 - Vite: `base:'/build/'`, `outDir:'public/build'`, `publicDir:false`, manifest on, aliases `@` / `~` → `resources/js`. Auto-imports vue/vue-router/vue-i18n/@vueuse/head plus `stores/**` and `composables/**`, and auto-registers **every** `components/**/*.vue` (`Components({ deep: true })`) — so `ref`, `useAuthStore`, `ConfirmModal` often need no import and moving a component into a subfolder does not change its tag name. `manualChunks` splits vue/fontawesome/stripe/vendor.
 - Folder structure (keep new files in the matching group):
-  - pages: `pages/{public,auth,account,articles,payment,admin}`; router imports `@/pages/<group>/<page>.vue` (URLs unchanged). The donor page is `pages/account/donations.vue` (route stays `/my-donates`).
-  - components: `components/{ui,layout,forms,article,organization,donation,admin}`.
-  - services: `app/Services/{Charity,Organization,Payment,Payout}` — `PayPalClient` is `App\Services\Payment\PayPalClient`, `CharitySearchService` is `App\Services\Charity\CharitySearchService`.
+    - pages: `pages/{public,auth,account,articles,payment,admin}`; router imports `@/pages/<group>/<page>.vue` (URLs unchanged). The donor page is `pages/account/donations.vue` (route stays `/my-donates`).
+    - components: `components/{ui,layout,forms,article,organization,donation,admin}`.
+    - services: `app/Services/{Charity,Organization,Payment,Payout}` — `PayPalClient` is `App\Services\Payment\PayPalClient`, `CharitySearchService` is `App\Services\Charity\CharitySearchService`.
 - i18n: `vue-i18n`, **42** locales in `resources/js/i18n/locales/`, lazily loaded via `import.meta.glob`; RTL list (`ar, ur, he, fa`) in `index.js`. Don't re-add the legacy Google Translate widget. Regenerate with `scripts/build_locales.py`, backfill with `scripts/backfill_locales.py`. Adding a key to `en.json` alone fails `PaymentMethodLocaleTest` (it requires every locale to carry the exact same key set) — run the backfill script before finishing.
-- Swagger UI at `/api/documentation` (`darkaonline/l5-swagger`, swagger-php 7). Annotations MUST use the non-deprecated `OpenApi\Spec` attributes (`use OpenApi\Spec as OA;`, `#[OA\Operation\Post(...)]`, `OA\MediaType\Json`, `OA\Schema`) — `OpenApi\Attributes` and `@OA\` docblocks are deprecated/ignored in swagger-php 7. `config/l5-swagger.php` keeps `'mode' => 'spec'` under `defaults.scanOptions`, and root `#[OA\Info]` stays in `app/Http/Controllers/Controller.php` (don't move/remove it). Regenerate with `php artisan l5-swagger:generate` after annotation changes.
+- Dynamic DB content (article titles, how-it-works steps, formula details) is translated client-side via Google's keyless endpoint (`https://clients5.google.com/translate_a/t`) in `resources/js/utils/googleTranslate.js` (session `Map` memo, `en` short-circuit, source fallback on failure). Composables: `useArticleTitleTranslation`, `usePageContentTranslation`, `useTextTranslation`; display component: `components/ui/TranslatedText.vue`. Never add an API key/table for this — reuse the shared helper.
+- Third-party mail endpoint: `POST /api/v1/integrations/mail/send`, no API key/CAPTCHA. `ResolveMailIntegrationProject` middleware extracts the host from `Origin` (fallback `Referer`) and matches active rows in `mail_integration_projects` (`App\Models\MailIntegrationProject`, managed manually in DB — no admin UI). The recipient is locked to the matched project row; request `to`/`domain`/`project_id` are ignored. Rate limit `mail-integration`: 5/min per project + IP. Queues `App\Mail\IntegrationMail` via the existing `failover` mailer; `reply_to` only sets the header. Existing mail flows are untouched.
+- Swagger UI at `/api/documentation` (`darkaonline/l5-swagger`, swagger-php 7). Annotations MUST use the non-deprecated `OpenApi\Spec` attributes (`use OpenApi\Spec as OA;`, `#[OA\Operation\Post(...)]`, `OA\MediaType\Json`, `OA\Schema`) — `OpenApi\Attributes` and `@OA\` docblocks are deprecated/ignored in swagger-php 7. `config/l5-swagger.php` keeps `'mode' => 'spec'` under `defaults.scanOptions`, and root `#[OA\Info]` stays in `app/Http/Controllers/Controller.php` (don't move/remove it). Regenerate with `php artisan l5-swagger:generate` after annotation changes. Currently only `IntegrationMailController` is documented; other controllers' docs were intentionally removed.
 
 ## Conventions
 
@@ -193,4 +197,4 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
 - **Automatic donor refunds** (`App\Services\Payment\RefundService`, gate `config('donations.auto_refunds')`): when a payout to an org is blocked (`OrganizationPayoutDestinationService` guard) or reversed (`markPayoutReversed`), the donors whose share of that org was collected-but-undelivered are refunded. Scoped rules: refund **only the blocked org's share** of each donation and **only the still-unpaid portion** — capped by the org's `allocationOwedFor() − paidFor()` budget so a refund can never drive the ledger negative or refund money already delivered. **Policy A (no admin loss):** the refund is capped at `share - non-refundable gateway fee`; fee comes from `metadata.gateway_fee` when present, else `config('donations.refund_fee_fallback_percent')` (default 2.9%). Each refund record stores `amount` + `fee_retained` in `metadata.refunds[]`; `allocationBasis` subtracts both so fee-retained money is not left payable/owed. A donation stays `completed` with `refund_status=partial` until fully settled; it becomes `status=refunded` only when fully settled by refunds. Idempotent per org-share; ambiguous provider errors leave the donation `completed` (retry-safe). Deadline sweep: `donations:refund-overdue`, default `DONATION_REFUND_AFTER_DAYS=7`. Providers: `PayPalClient::refundCapture`, Stripe `Refund::create`. A donation with no refundable gateway reference is skipped, never failed.
 - **Transactions ledger** (`transactions` table, `App\Models\Transaction`, written only via `App\Services\Ledger\LedgerService`): append-only, one immutable row per money movement (`donation`/`payout`/`refund`, direction `in`/`out`). Corrections are NEW offsetting rows linked by `reverses_transaction_id`; the original is marked `reversed` (status-only) and never edited or deleted — the model throws on any other update or on delete. `LedgerService` is idempotent per source (`donation_id`/`organization_payout_id`), so a retried webhook or re-run sweep cannot double-post. Completion paths call `recordDonation`, the payout path `recordPayout`/`reversePayout`, and `RefundService` `recordRefund`. `/admin/transactions` reads refund rows from here (so a refund is an explicit cash-out line, not a vanished income row) and `summary()` nets them into `netInHand`. Existing data is backfilled by `2026_11_20_000004_backfill_transactions_ledger.php` (idempotent).
 - On `develop`, payout balances/history are rename-safe: match by `organization_key` **or** `organization_id`, never the key alone, or renaming an org blanks its history while the balance still shows paid. Scheduler: `payouts:sync` every 15 min plus `--recheck-paid` daily.
-- Webhook idempotency lives in `payment_webhook_events` (`PaymentWebhookEvent`), **not** in the cache. The unique `(provider, event_id)` key is the lock; a deploy's `cache:clear` used to erase the old file-cache marker, so a PayPal retransmission looked new. Rows are written *before* signature verification (forged requests must leave a trace); a `failed` row is re-opened on retry, `processed`/`ignored` are final. Signature headers are stored as a SHA-256 prefix only — never add the raw header bag. `webhooks:prune --days=90` is scheduled daily and never deletes `failed` rows.
+- Webhook idempotency lives in `payment_webhook_events` (`PaymentWebhookEvent`), **not** in the cache. The unique `(provider, event_id)` key is the lock; a deploy's `cache:clear` used to erase the old file-cache marker, so a PayPal retransmission looked new. Rows are written _before_ signature verification (forged requests must leave a trace); a `failed` row is re-opened on retry, `processed`/`ignored` are final. Signature headers are stored as a SHA-256 prefix only — never add the raw header bag. `webhooks:prune --days=90` is scheduled daily and never deletes `failed` rows.
