@@ -290,6 +290,8 @@ class RefundService
             $refund['reference'] ?: null
         );
 
+        DonationNotifier::notifyRefunded($donation, $refundAmount, $reason);
+
         return ['status' => 'refunded', 'amount' => $refundAmount];
     }
 
