@@ -19,32 +19,40 @@ class OrganizationSearchController extends Controller
      *
      * Rows are matched by name, normalized_name or EIN. Only admin-verified
      * organizations are listed, so custom organizations appear only after an
-     * admin verifies them.
+     * admin verifies them. An empty query returns the first 5 verified orgs so
+     * opening the dropdown shows suggestions immediately; a 1-character query
+     * searches normally.
      */
     public function search(Request $request)
     {
         $query = trim((string) $request->query('q', ''));
 
-        if (mb_strlen($query) < 2 || mb_strlen($query) > 100) {
+        if (mb_strlen($query) > 100) {
             return response()->json([
                 'success' => true,
-                'message' => 'Query too short',
+                'message' => 'Query too long',
                 'data' => [],
             ], Response::HTTP_OK);
         }
 
-        $normalized = Organization::normalizeName($query);
+        $organizations = Organization::query()
+            ->where('payout_status', 'verified')
+            ->whereNotNull('verified_at');
 
-        $rows = Organization::query()
-            ->where(function ($q) use ($query, $normalized) {
+        if ($query === '') {
+            $limit = 5;
+        } else {
+            $normalized = Organization::normalizeName($query);
+            $organizations->where(function ($q) use ($query, $normalized) {
                 $q->where('name', 'like', "%{$query}%")
                     ->orWhere('ein', 'like', "%{$query}%")
                     ->orWhere('normalized_name', 'like', "%{$normalized}%");
-            })
-            ->where('payout_status', 'verified')
-            ->whereNotNull('verified_at')
-            ->orderBy('name')
-            ->limit(10)
+            });
+            $limit = 10;
+        }
+
+        $rows = $organizations->orderBy('name')
+            ->limit($limit)
             ->get()
             ->map(fn (Organization $org) => [
                 'organization_id' => $org->id,

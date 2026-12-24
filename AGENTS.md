@@ -139,7 +139,7 @@ These mirror `.github/workflows/ci.yml` (backend job runs Pint `--test` + `php a
     1. **Code:** Implement the requested feature or fix following existing project conventions and coding best practices.
     2. **Test:** Write or update tests as needed and run the project's test suite (`php artisan test`) to verify everything passes.
     3. **Format & Validate:** Run the project's configured formatter, linter, and static analyzer before finishing — `./vendor/bin/pint --test`, `npm run lint`, `npm run format:check`, and `npm run build`. (No typechecker exists in this repo.)
-- **Git Restrictions.** NEVER run `git commit` or `git push`. Leave all changes uncommitted so the user can review and commit them manually.
+- **Git Restrictions.** Create a new feature branch before starting a new task, but **NEVER** run `git commit` or `git push`. Leave all changes uncommitted so the user can review and commit them manually.
 - **Change Summary.** Upon completing any task, provide a clear, structured summary of what was changed, which files were modified/created, and the verification steps run so the user can easily review the work. List the files changed, what changed in each, and the reason (why it was needed), followed by the verification results. Keep it concise but explain the rationale — the user uses it to learn the project.
 
 ## Architecture
