@@ -154,7 +154,9 @@ class RefundNotificationTest extends TestCase
         Mail::assertQueued(DonationRefundedUserMail::class, function (DonationRefundedUserMail $mail) use ($donor, $donation) {
             return $mail->hasTo($donor->email)
                 && $mail->donation->is($donation)
-                && (float) $mail->refundAmount === 50.0;
+                && (float) $mail->refundAmount === 50.0
+                && $mail->organizationName === 'Refund Charity'
+                && $mail->organizationUnverified === true;
         });
 
         Mail::assertQueued(DonationRefundedAdminMail::class, function (DonationRefundedAdminMail $mail) use ($donation) {

@@ -17,6 +17,8 @@ class DonationRefundedUserMail extends Mailable
         public Donation $donation,
         public float $refundAmount,
         public string $refundReason,
+        public ?string $organizationName = null,
+        public bool $organizationUnverified = false,
     ) {}
 
     public function envelope(): Envelope
@@ -34,6 +36,8 @@ class DonationRefundedUserMail extends Mailable
                 'donation' => $this->donation,
                 'refundAmount' => $this->refundAmount,
                 'refundReason' => $this->refundReason,
+                'organizationName' => $this->organizationName,
+                'organizationUnverified' => $this->organizationUnverified,
             ],
         );
     }

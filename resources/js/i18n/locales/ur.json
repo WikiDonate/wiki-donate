@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "پاس ورڈ کی تصدیق کریں۔",
         "loading": "ترجیحات لوڈ ہو رہی ہیں۔",
         "saving": "محفوظ کر رہا ہے...",
-        "confirmPasswordRequired": "تصدیق کریں پاس ورڈ درکار ہے۔"
+        "confirmPasswordRequired": "تصدیق کریں پاس ورڈ درکار ہے۔",
+        "formulaDonations": "میرے فارمولے کے ذریعے عطیات"
     },
     "billing": {
         "title": "بلنگ",

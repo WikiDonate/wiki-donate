@@ -1,13 +1,8 @@
 @php
-    $formula = $donation->formula;
-    $article = $formula?->article;
+    $username = $donation->user?->username ?: ($donation->donor_name ?: 'Friend');
     $currency = strtoupper($donation->currency ?: 'USD');
     $refunded = number_format((float) $refundAmount, 2);
-    $original = number_format((float) $donation->amount, 2);
-    $totalRefunded = number_format((float) ($donation->refund_amount ?? $refundAmount), 2);
     $fullyRefunded = $donation->isRefunded();
-    $reason = ucfirst(str_replace('_', ' ', $refundReason ?: 'refund'));
-    $date = ($donation->refunded_at ?? $donation->completed_at ?? $donation->created_at)?->format('d M, Y');
 @endphp
 <!DOCTYPE html>
 <html>
@@ -35,29 +30,17 @@
                     </tr>
                     <tr>
                         <td style="padding: 32px 24px;">
-                            <p style="margin: 0 0 16px 0; font-size: 16px; color: #374151; line-height: 1.5;">
-                                A refund of <strong>{{ $currency }} {{ $refunded }}</strong> has been issued for your donation.
-                            </p>
-                            <p style="margin: 0 0 8px 0; font-size: 14px; color: #374151;">
-                                <strong style="color: #111827;">Refund details</strong>
-                            </p>
-                            <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Original donation: <strong>{{ $currency }} {{ $original }}</strong></p>
-                            <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Total refunded: <strong>{{ $currency }} {{ $totalRefunded }}</strong></p>
-                            @if ($article?->title)
-                                <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Article: <strong>{{ $article->title }}</strong></p>
+                            <p style="margin: 0 0 12px 0; font-size: 16px; color: #374151;">Dear {{ $username }},</p>
+                            @if ($organizationUnverified && $organizationName)
+                                <p style="margin: 0; font-size: 15px; color: #374151; line-height: 1.6;">
+                                    The organization <strong>{{ $organizationName }}</strong> was not able to be verified.
+                                    We have refunded <strong>{{ $currency }} {{ $refunded }}</strong> to you.
+                                </p>
+                            @else
+                                <p style="margin: 0; font-size: 15px; color: #374151; line-height: 1.6;">
+                                    We have refunded <strong>{{ $currency }} {{ $refunded }}</strong> to you for your donation.
+                                </p>
                             @endif
-                            @if ($formula?->name)
-                                <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Formula: <strong>{{ $formula->name }}</strong></p>
-                            @endif
-                            <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Reason: <strong>{{ $reason }}</strong></p>
-                            <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Payment method: <strong>{{ ucfirst($donation->payment_method ?: 'unknown') }}</strong></p>
-                            @if ($date)
-                                <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Date: <strong>{{ $date }}</strong></p>
-                            @endif
-                            <p style="margin: 0 0 16px 0; font-size: 14px; color: #374151;">Donation ID: <strong>#{{ $donation->id }}</strong></p>
-                            <p style="margin: 0; font-size: 14px; color: #6b7280; line-height: 1.5;">
-                                The refund is processed by your payment provider and may take a few business days to appear.
-                            </p>
                         </td>
                     </tr>
                     <tr>

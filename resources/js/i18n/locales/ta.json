@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "கடவுச்சொல்லை உறுதிப்படுத்தவும்",
         "loading": "விருப்பத்தேர்வுகளை ஏற்றுகிறது",
         "saving": "சேமிக்கிறது...",
-        "confirmPasswordRequired": "கடவுச்சொல்லை உறுதிப்படுத்த வேண்டும்"
+        "confirmPasswordRequired": "கடவுச்சொல்லை உறுதிப்படுத்த வேண்டும்",
+        "formulaDonations": "எனது ஃபார்முலா மூலம் நன்கொடைகள்"
     },
     "billing": {
         "title": "பில்லிங்",

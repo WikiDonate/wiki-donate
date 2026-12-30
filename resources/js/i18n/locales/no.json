@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Bekreft passord",
         "loading": "Lasteinnstillinger",
         "saving": "Lagrer...",
-        "confirmPasswordRequired": "Bekreft passord er nødvendig"
+        "confirmPasswordRequired": "Bekreft passord er nødvendig",
+        "formulaDonations": "Donasjoner gjennom formelen min"
     },
     "billing": {
         "title": "Fakturering",

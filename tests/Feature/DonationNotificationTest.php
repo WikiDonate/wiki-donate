@@ -4,12 +4,18 @@ namespace Tests\Feature;
 
 use App\Mail\DonationCompletedAdminMail;
 use App\Mail\DonationCompletedUserMail;
+use App\Mail\DonationDistributedMail;
+use App\Mail\FormulaCreatedMail;
+use App\Mail\FormulaCreatorDonationMail;
 use App\Models\Article;
 use App\Models\Donation;
 use App\Models\DonationFormula;
+use App\Models\Notification;
+use App\Models\OrganizationPayout;
 use App\Models\User;
 use App\Services\Payment\DonationNotifier;
 use App\Services\Payment\PayPalClient;
+use App\Services\Payment\RefundService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -179,5 +185,101 @@ class DonationNotificationTest extends TestCase
 
         Mail::assertQueuedTimes(DonationCompletedUserMail::class, 1);
         Mail::assertQueuedTimes(DonationCompletedAdminMail::class, 0);
+    }
+
+    public function test_formula_creation_queues_email_to_creator(): void
+    {
+        Role::firstOrCreate(['name' => 'Editor']);
+        $creator = User::factory()->create(['email' => 'creator@example.com']);
+        $creator->assignRole('Editor');
+        $article = Article::create(['slug' => 'formula-email-'.uniqid(), 'title' => 'Formula Email Article']);
+        $token = $creator->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/v1/donation-formulas', [
+                'article_slug' => $article->slug,
+                'name' => 'Email Test Formula',
+                'formula' => [['organization' => 'Email Test Org', 'percentage' => 100]],
+            ])
+            ->assertCreated();
+
+        Mail::assertQueued(FormulaCreatedMail::class, function (FormulaCreatedMail $mail) {
+            return $mail->hasTo('creator@example.com');
+        });
+    }
+
+    public function test_formula_creator_is_notified_when_someone_else_donates(): void
+    {
+        $creator = User::factory()->create(['email' => 'creator@example.com']);
+        $donor = User::factory()->create(['email' => 'donor@example.com']);
+        $admin = User::factory()->create(['email' => 'admin@example.com']);
+        $admin->assignRole('Admin');
+        $formula = $this->formula($creator);
+        $this->mockPayPalClient();
+
+        $this->captureDonation($donor, $formula);
+
+        Mail::assertQueued(FormulaCreatorDonationMail::class, function (FormulaCreatorDonationMail $mail) {
+            return $mail->hasTo('creator@example.com');
+        });
+    }
+
+    public function test_formula_creator_can_disable_donation_notifications(): void
+    {
+        $creator = User::factory()->create(['email' => 'creator@example.com']);
+        $donor = User::factory()->create(['email' => 'donor@example.com']);
+        $formula = $this->formula($creator);
+        Notification::create(['user_id' => $creator->id, 'formula_donations' => 0]);
+        $this->mockPayPalClient();
+
+        $this->captureDonation($donor, $formula);
+
+        Mail::assertNotQueued(FormulaCreatorDonationMail::class);
+    }
+
+    public function test_aged_fully_distributed_donation_queues_email_once(): void
+    {
+        $creator = User::factory()->create(['email' => 'creator@example.com']);
+        $donor = User::factory()->create(['email' => 'donor@example.com']);
+        $formula = $this->formula($creator);
+
+        $donation = Donation::create([
+            'donation_formula_id' => $formula->id,
+            'user_id' => $donor->id,
+            'payment_method' => 'paypal',
+            'gateway_reference' => 'PAID_OLD_ORDER',
+            'donor_email' => $donor->email,
+            'amount' => 50,
+            'currency' => 'usd',
+            'status' => 'completed',
+            'completed_at' => now()->subDays(10),
+            'metadata' => [
+                'formula_snapshot' => [
+                    ['organization' => 'Notify Org', 'percentage' => 100],
+                ],
+            ],
+        ]);
+
+        OrganizationPayout::create([
+            'donation_formula_id' => $formula->id,
+            'organization_name' => 'Notify Org',
+            'organization_key' => OrganizationPayout::makeKey('Notify Org'),
+            'amount' => 50,
+            'currency' => 'USD',
+            'type' => 'full',
+            'status' => 'paid',
+            'paid_at' => now(),
+            'actor_id' => $creator->id,
+        ]);
+
+        app(RefundService::class)->sweepOverdueDonations(7);
+
+        Mail::assertQueued(DonationDistributedMail::class, function (DonationDistributedMail $mail) use ($donor) {
+            return $mail->hasTo($donor->email);
+        });
+
+        app(RefundService::class)->sweepOverdueDonations(7);
+
+        Mail::assertQueuedTimes(DonationDistributedMail::class, 1);
     }
 }

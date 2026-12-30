@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Potvrďte heslo",
         "loading": "Načítání předvoleb",
         "saving": "Ukládání...",
-        "confirmPasswordRequired": "Je vyžadováno potvrzení hesla"
+        "confirmPasswordRequired": "Je vyžadováno potvrzení hesla",
+        "formulaDonations": "Dary prostřednictvím mého vzorce"
     },
     "billing": {
         "title": "Fakturace",

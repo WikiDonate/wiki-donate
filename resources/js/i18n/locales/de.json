@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Passwort bestätigen",
         "loading": "Laden der Einstellungen",
         "saving": "Sparen...",
-        "confirmPasswordRequired": "Bestätigen Sie, dass ein Passwort erforderlich ist"
+        "confirmPasswordRequired": "Bestätigen Sie, dass ein Passwort erforderlich ist",
+        "formulaDonations": "Spenden über meine Formel"
     },
     "billing": {
         "title": "Abrechnung",

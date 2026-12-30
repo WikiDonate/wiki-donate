@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "បញ្ជាក់ពាក្យសម្ងាត់",
         "loading": "កំពុងផ្ទុកចំណូលចិត្ត",
         "saving": "កំពុងរក្សាទុក...",
-        "confirmPasswordRequired": "តម្រូវឱ្យបញ្ជាក់ពាក្យសម្ងាត់"
+        "confirmPasswordRequired": "តម្រូវឱ្យបញ្ជាក់ពាក្យសម្ងាត់",
+        "formulaDonations": "ការបរិច្ចាគតាមរូបមន្តរបស់ខ្ញុំ"
     },
     "billing": {
         "title": "វិក័យប័ត្រ",

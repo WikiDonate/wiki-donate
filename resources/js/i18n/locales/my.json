@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "စကားဝှက်ကို အတည်ပြုပါ။",
         "loading": "နှစ်သက်ရာများကို တင်နေသည်။",
         "saving": "သိမ်းဆည်းနေသည်...",
-        "confirmPasswordRequired": "စကားဝှက်ကို အတည်ပြုရန် လိုအပ်ပါသည်။"
+        "confirmPasswordRequired": "စကားဝှက်ကို အတည်ပြုရန် လိုအပ်ပါသည်။",
+        "formulaDonations": "ကျွန်ုပ်၏ပုံသေနည်းအားဖြင့် အလှူငွေများ"
     },
     "billing": {
         "title": "ငွေတောင်းခံခြင်း။",

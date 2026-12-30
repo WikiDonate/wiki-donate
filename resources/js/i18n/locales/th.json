@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "ยืนยันรหัสผ่าน",
         "loading": "กำลังโหลดการตั้งค่า",
         "saving": "กำลังบันทึก...",
-        "confirmPasswordRequired": "จำเป็นต้องยืนยันรหัสผ่าน"
+        "confirmPasswordRequired": "จำเป็นต้องยืนยันรหัสผ่าน",
+        "formulaDonations": "บริจาคผ่านสูตรของฉัน"
     },
     "billing": {
         "title": "การเรียกเก็บเงิน",

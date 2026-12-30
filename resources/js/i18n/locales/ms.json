@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Sahkan kata laluan",
         "loading": "Memuatkan Keutamaan",
         "saving": "Menyimpan...",
-        "confirmPasswordRequired": "Sahkan Kata Laluan diperlukan"
+        "confirmPasswordRequired": "Sahkan Kata Laluan diperlukan",
+        "formulaDonations": "Derma melalui formula saya"
     },
     "billing": {
         "title": "Pengebilan",

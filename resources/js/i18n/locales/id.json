@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Konfirmasikan kata sandi",
         "loading": "Memuat Preferensi",
         "saving": "Menyimpan...",
-        "confirmPasswordRequired": "Konfirmasi Kata Sandi diperlukan"
+        "confirmPasswordRequired": "Konfirmasi Kata Sandi diperlukan",
+        "formulaDonations": "Donasi melalui formula saya"
     },
     "billing": {
         "title": "Penagihan",

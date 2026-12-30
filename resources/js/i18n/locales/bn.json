@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "পাসওয়ার্ড নিশ্চিত করুন",
         "loading": "পছন্দগুলি লোড হচ্ছে৷",
         "saving": "সংরক্ষণ করা হচ্ছে...",
-        "confirmPasswordRequired": "পাসওয়ার্ড নিশ্চিত করুন প্রয়োজন"
+        "confirmPasswordRequired": "পাসওয়ার্ড নিশ্চিত করুন প্রয়োজন",
+        "formulaDonations": "আমার সূত্রের মাধ্যমে অনুদান"
     },
     "billing": {
         "title": "বিলিং",

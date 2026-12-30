@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Bekräfta lösenord",
         "loading": "Laddar inställningar",
         "saving": "Sparar...",
-        "confirmPasswordRequired": "Bekräfta lösenord krävs"
+        "confirmPasswordRequired": "Bekräfta lösenord krävs",
+        "formulaDonations": "Donationer genom min formel"
     },
     "billing": {
         "title": "Fakturering",

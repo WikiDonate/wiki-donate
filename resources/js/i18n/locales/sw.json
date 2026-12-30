@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Thibitisha nenosiri",
         "loading": "Inapakia Mapendeleo",
         "saving": "Inahifadhi...",
-        "confirmPasswordRequired": "Thibitisha Nenosiri linahitajika"
+        "confirmPasswordRequired": "Thibitisha Nenosiri linahitajika",
+        "formulaDonations": "Michango kupitia fomula yangu"
     },
     "billing": {
         "title": "Bili",

@@ -41,6 +41,22 @@ class DonationFormula extends Model
         return $this->belongsTo(Article::class);
     }
 
+    /**
+     * Public share link for this formula (article page anchored to the formula).
+     */
+    public function shareUrl(): ?string
+    {
+        $slug = $this->article?->slug;
+
+        if (! $slug || ! $this->uuid) {
+            return null;
+        }
+
+        $base = rtrim((string) (config('app.frontend_url') ?: config('app.url')), '/');
+
+        return $base.'/article?title='.rawurlencode($slug).'#formula-'.$this->uuid;
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "비밀번호 확인",
         "loading": "기본 설정 로드 중",
         "saving": "저장 중...",
-        "confirmPasswordRequired": "비밀번호 확인이 필요합니다"
+        "confirmPasswordRequired": "비밀번호 확인이 필요합니다",
+        "formulaDonations": "내 공식을 통한 기부"
     },
     "billing": {
         "title": "청구",

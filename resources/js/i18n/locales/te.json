@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "పాస్వర్డ్ను నిర్ధారించండి",
         "loading": "ప్రాధాన్యతలను లోడ్ చేస్తోంది",
         "saving": "సేవ్ చేస్తోంది...",
-        "confirmPasswordRequired": "పాస్‌వర్డ్‌ని నిర్ధారించడం అవసరం"
+        "confirmPasswordRequired": "పాస్‌వర్డ్‌ని నిర్ధారించడం అవసరం",
+        "formulaDonations": "నా ఫార్ములా ద్వారా విరాళాలు"
     },
     "billing": {
         "title": "బిల్లింగ్",

@@ -1,9 +1,7 @@
 @php
-    $formula = $donation->formula;
-    $article = $formula?->article;
-    $date = ($donation->completed_at ?? $donation->created_at)?->format('d M, Y');
+    $username = $donation->user?->username ?: ($donation->donor_name ?: 'Friend');
     $amount = number_format((float) $donation->amount, 2);
-    $currency = strtoupper($donation->currency ?: 'USD');
+    $formulaLink = $donation->formula?->shareUrl();
 @endphp
 <!DOCTYPE html>
 <html>
@@ -29,25 +27,15 @@
                     </tr>
                     <tr>
                         <td style="padding: 32px 24px;">
-                            <p style="margin: 0 0 16px 0; font-size: 16px; color: #374151; line-height: 1.5;">
-                                Your donation of <strong>{{ $currency }} {{ $amount }}</strong> has been received successfully.
-                            </p>
-                            <p style="margin: 0 0 8px 0; font-size: 14px; color: #374151;">
-                                <strong style="color: #111827;">Donation details</strong>
-                            </p>
-                            @if ($article?->title)
-                                <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Article: <strong>{{ $article->title }}</strong></p>
-                            @endif
-                            @if ($formula?->name)
-                                <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Formula: <strong>{{ $formula->name }}</strong></p>
-                            @endif
-                            <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Payment method: <strong>{{ ucfirst($donation->payment_method ?: 'unknown') }}</strong></p>
-                            @if ($date)
-                                <p style="margin: 0 0 6px 0; font-size: 14px; color: #374151;">Date: <strong>{{ $date }}</strong></p>
-                            @endif
-                            <p style="margin: 0 0 16px 0; font-size: 14px; color: #374151;">Donation ID: <strong>#{{ $donation->id }}</strong></p>
-                            <p style="margin: 0; font-size: 14px; color: #6b7280; line-height: 1.5;">
-                                Thank you for supporting the causes you care about.
+                            <p style="margin: 0 0 12px 0; font-size: 16px; color: #374151;">Dear {{ $username }},</p>
+                            <p style="margin: 0; font-size: 15px; color: #374151; line-height: 1.6;">
+                                Thank you for your generosity in donating <strong>${{ $amount }}</strong>!
+                                Share the link to the formula you chose to donate through
+                                @if ($formulaLink)
+                                    <a href="{{ $formulaLink }}" style="color: #4f46e5;">{{ $formulaLink }}</a>.
+                                @else
+                                    your formula page.
+                                @endif
                             </p>
                         </td>
                     </tr>

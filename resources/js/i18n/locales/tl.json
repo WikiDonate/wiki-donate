@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Kumpirmahin ang password",
         "loading": "Naglo-load ng Mga Kagustuhan",
         "saving": "Nagse-save...",
-        "confirmPasswordRequired": "Kinakailangan ang Kumpirmahin ang Password"
+        "confirmPasswordRequired": "Kinakailangan ang Kumpirmahin ang Password",
+        "formulaDonations": "Mga donasyon sa pamamagitan ng aking formula"
     },
     "billing": {
         "title": "Pagsingil",

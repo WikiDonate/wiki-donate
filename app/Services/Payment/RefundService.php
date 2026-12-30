@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\Models\Donation;
 use App\Models\DonationFormula;
+use App\Models\Organization;
 use App\Models\OrganizationPayout;
 use App\Models\TransactionLog;
 use App\Rules\SupportedCurrency;
@@ -290,7 +291,19 @@ class RefundService
             $refund['reference'] ?: null
         );
 
-        DonationNotifier::notifyRefunded($donation, $refundAmount, $reason);
+        $key = OrganizationPayout::makeKey($organizationKey);
+        $snapshotItem = collect($this->snapshotItems($donation))->firstWhere('key', $key);
+        $organizationName = $snapshotItem['name'] ?? (Organization::where('normalized_name', $key)->value('name') ?: $organizationKey);
+        $organization = Organization::where('normalized_name', $key)->first();
+        $organizationUnverified = ! $organization || ! $organization->isVerified();
+
+        DonationNotifier::notifyRefunded(
+            $donation,
+            $refundAmount,
+            $reason,
+            $organizationName,
+            $organizationUnverified
+        );
 
         return ['status' => 'refunded', 'amount' => $refundAmount];
     }
@@ -349,9 +362,18 @@ class RefundService
         );
 
         foreach ($overdue as $donation) {
+            $attributionForFormula = $attribution[(int) $donation->donation_formula_id] ?? [];
+
+            if ($this->isFullyDistributed($donation, $attributionForFormula)) {
+                $this->notifyDistributedOnce($donation);
+                $result['skipped']++;
+
+                continue;
+            }
+
             $outcome = $this->refundOverdueDonation(
                 $donation,
-                $attribution[(int) $donation->donation_formula_id] ?? []
+                $attributionForFormula
             );
 
             $result[$outcome['status']]++;
@@ -440,6 +462,46 @@ class RefundService
     }
 
     /**
+     * Whether every share of this donation was paid out (fully distributed),
+     * with no refunded portion.
+     *
+     * @param  array<string, array<int, float>>  $attributionByOrg
+     */
+    private function isFullyDistributed(Donation $donation, array $attributionByOrg): bool
+    {
+        if ((float) ($donation->refund_amount ?? 0) > self::EPSILON) {
+            return false;
+        }
+
+        $items = $this->snapshotItems($donation);
+        if ($items === []) {
+            return false;
+        }
+
+        $paid = 0.0;
+        foreach ($items as $item) {
+            $share = round((float) $donation->amount * ((float) $item['percentage'] / 100), 2);
+            $paid += min($share, round((float) ($attributionByOrg[$item['key']][$donation->id] ?? 0.0), 2));
+        }
+
+        return $paid >= round((float) $donation->amount, 2) - self::EPSILON;
+    }
+
+    private function notifyDistributedOnce(Donation $donation): void
+    {
+        $meta = $donation->metadata ?? [];
+
+        if (! empty($meta['distribution_notified_at'])) {
+            return;
+        }
+
+        DonationNotifier::notifyDistributed($donation);
+
+        $meta['distribution_notified_at'] = now()->toISOString();
+        $donation->forceFill(['metadata' => $meta])->save();
+    }
+
+    /**
      * Whether the donation is fully settled: every cent is either refunded to
      * the donor or retained as a non-refundable fee. Mirrors the settlement
      * rule in refundDonationShare() so the sweep's candidate set matches what
@@ -479,6 +541,7 @@ class RefundService
             ->filter(fn ($row) => is_array($row) && ! empty($row['organization']))
             ->map(fn ($row) => [
                 'key' => OrganizationPayout::makeKey((string) $row['organization']),
+                'name' => (string) $row['organization'],
                 'percentage' => (float) ($row['percentage'] ?? 0),
             ])
             ->unique('key')

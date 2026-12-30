@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Confirmați parola",
         "loading": "Se încarcă preferințe",
         "saving": "Se salvează...",
-        "confirmPasswordRequired": "Este necesară confirmarea parolei"
+        "confirmPasswordRequired": "Este necesară confirmarea parolei",
+        "formulaDonations": "Donații prin formula mea"
     },
     "billing": {
         "title": "Facturare",

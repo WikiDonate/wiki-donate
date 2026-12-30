@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Bekræft adgangskode",
         "loading": "Indlæsningspræferencer",
         "saving": "Gemmer...",
-        "confirmPasswordRequired": "Bekræft adgangskode er påkrævet"
+        "confirmPasswordRequired": "Bekræft adgangskode er påkrævet",
+        "formulaDonations": "Donationer gennem min formel"
     },
     "billing": {
         "title": "Fakturering",

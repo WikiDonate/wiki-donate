@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Подтвердите пароль",
         "loading": "Загрузка настроек",
         "saving": "Сохранение...",
-        "confirmPasswordRequired": "Требуется подтверждение пароля"
+        "confirmPasswordRequired": "Требуется подтверждение пароля",
+        "formulaDonations": "Пожертвования по моей формуле"
     },
     "billing": {
         "title": "Биллинг",

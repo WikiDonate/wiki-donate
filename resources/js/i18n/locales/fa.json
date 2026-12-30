@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "رمز عبور را تایید کنید",
         "loading": "بارگیری تنظیمات برگزیده",
         "saving": "در حال ذخیره...",
-        "confirmPasswordRequired": "تایید رمز عبور لازم است"
+        "confirmPasswordRequired": "تایید رمز عبور لازم است",
+        "formulaDonations": "کمک های مالی از طریق فرمول من"
     },
     "billing": {
         "title": "صورتحساب",

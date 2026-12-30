@@ -23,6 +23,7 @@ class Notification extends Model
         'page_review',
         'email_from_other',
         'successful_mention',
+        'formula_donations',
     ];
 
     protected static function boot()

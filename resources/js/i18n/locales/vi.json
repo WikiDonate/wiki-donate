@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Xác nhận mật khẩu",
         "loading": "Đang tải tùy chọn",
         "saving": "Đang lưu...",
-        "confirmPasswordRequired": "Xác nhận mật khẩu là bắt buộc"
+        "confirmPasswordRequired": "Xác nhận mật khẩu là bắt buộc",
+        "formulaDonations": "Đóng góp thông qua công thức của tôi"
     },
     "billing": {
         "title": "Thanh toán",

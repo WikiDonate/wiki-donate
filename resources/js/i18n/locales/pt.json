@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Confirmar senha",
         "loading": "Carregando preferências",
         "saving": "Salvando...",
-        "confirmPasswordRequired": "Confirmar senha é obrigatório"
+        "confirmPasswordRequired": "Confirmar senha é obrigatório",
+        "formulaDonations": "Doações através da minha fórmula"
     },
     "billing": {
         "title": "Faturamento",

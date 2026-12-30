@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Erősítse meg a jelszót",
         "loading": "Beállítások betöltése",
         "saving": "Mentés...",
-        "confirmPasswordRequired": "A jelszó megerősítése szükséges"
+        "confirmPasswordRequired": "A jelszó megerősítése szükséges",
+        "formulaDonations": "Adományok a formulámon keresztül"
     },
     "billing": {
         "title": "Számlázás",

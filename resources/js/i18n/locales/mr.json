@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "पासवर्डची पुष्टी करा",
         "loading": "प्राधान्ये लोड करत आहे",
         "saving": "सेव्ह करत आहे...",
-        "confirmPasswordRequired": "पासवर्ड आवश्यक असल्याची पुष्टी करा"
+        "confirmPasswordRequired": "पासवर्ड आवश्यक असल्याची पुष्टी करा",
+        "formulaDonations": "माझ्या सूत्राद्वारे देणग्या"
     },
     "billing": {
         "title": "बिलिंग",
