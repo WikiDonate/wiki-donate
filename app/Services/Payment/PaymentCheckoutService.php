@@ -245,6 +245,8 @@ class PaymentCheckoutService
 
             app(LedgerService::class)->recordDonation($donation);
 
+            DonationNotifier::notifyCompleted($donation);
+
             Log::info('Donation recorded from client capture', [
                 'donation_id' => $donation->id,
                 'payment_method' => $code,

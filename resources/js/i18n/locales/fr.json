@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Confirmer le mot de passe",
         "loading": "Préférences de chargement",
         "saving": "Sauvegarde...",
-        "confirmPasswordRequired": "Confirmer que le mot de passe est requis"
+        "confirmPasswordRequired": "Confirmer que le mot de passe est requis",
+        "formulaDonations": "Dons via ma formule"
     },
     "billing": {
         "title": "Facturation",

@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Şifreyi onayla",
         "loading": "Tercihler Yükleniyor",
         "saving": "Kaydediliyor...",
-        "confirmPasswordRequired": "Şifreyi Onayla gerekli"
+        "confirmPasswordRequired": "Şifreyi Onayla gerekli",
+        "formulaDonations": "Formülüm aracılığıyla bağışlar"
     },
     "billing": {
         "title": "Faturalandırma",

@@ -112,15 +112,93 @@ class OrganizationSearchEndpointTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_short_query_returns_empty_without_touching_external_apis(): void
+    public function test_empty_query_returns_five_verified_organizations(): void
     {
         Http::fake();
 
-        $this->search($this->editor, 'r')
-            ->assertOk()
-            ->assertJsonCount(0, 'data');
+        foreach (range(1, 7) as $i) {
+            Organization::create([
+                'name' => sprintf('Verified Org %d', $i),
+                'payout_status' => 'verified',
+                'verified_at' => now(),
+            ]);
+        }
+        Organization::create([
+            'name' => 'Unverified Org',
+            'payout_status' => 'unverified',
+        ]);
+
+        $response = $this->search($this->editor, '');
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(5, 'data');
+
+        $this->assertSame([
+            'Verified Org 1',
+            'Verified Org 2',
+            'Verified Org 3',
+            'Verified Org 4',
+            'Verified Org 5',
+        ], collect($response->json('data'))->pluck('name')->all());
+
+        foreach ($response->json('data') as $row) {
+            $this->assertSame('verified', $row['payout_status']);
+            $this->assertTrue($row['is_verified']);
+        }
 
         Http::assertNothingSent();
+    }
+
+    public function test_missing_query_returns_five_verified_organizations(): void
+    {
+        Organization::create([
+            'name' => 'Verified Org',
+            'payout_status' => 'verified',
+            'verified_at' => now(),
+        ]);
+
+        $token = $this->editor->createToken('test')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/v1/organizations/search')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+    }
+
+    public function test_single_character_query_searches_registry_without_external_calls(): void
+    {
+        Http::fake();
+
+        Organization::create([
+            'name' => 'Red Cross Local',
+            'payout_status' => 'verified',
+            'verified_at' => now(),
+        ]);
+        Organization::create([
+            'name' => 'Red Crescent',
+            'payout_status' => 'unverified',
+        ]);
+
+        $this->search($this->editor, 'r')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Red Cross Local');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_query_over_100_characters_returns_empty(): void
+    {
+        Organization::create([
+            'name' => 'Verified Org',
+            'payout_status' => 'verified',
+            'verified_at' => now(),
+        ]);
+
+        $this->search($this->editor, str_repeat('a', 101))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 
     public function test_guest_cannot_search_registry(): void

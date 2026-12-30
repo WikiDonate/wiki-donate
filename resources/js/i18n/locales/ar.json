@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "تأكيد كلمة المرور",
         "loading": "تحميل التفضيلات",
         "saving": "جارٍ الحفظ...",
-        "confirmPasswordRequired": "تأكيد كلمة المرور مطلوب"
+        "confirmPasswordRequired": "تأكيد كلمة المرور مطلوب",
+        "formulaDonations": "التبرعات من خلال الصيغة الخاصة بي"
     },
     "billing": {
         "title": "الفواتير",

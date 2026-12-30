@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Підтвердьте пароль",
         "loading": "Завантаження налаштувань",
         "saving": "Збереження...",
-        "confirmPasswordRequired": "Потрібно підтвердити пароль"
+        "confirmPasswordRequired": "Потрібно підтвердити пароль",
+        "formulaDonations": "Пожертви через мою формулу"
     },
     "billing": {
         "title": "Виставлення рахунків",

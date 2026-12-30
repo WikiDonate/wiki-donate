@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Potwierdź hasło",
         "loading": "Ładowanie preferencji",
         "saving": "Zapisywanie...",
-        "confirmPasswordRequired": "Potwierdź, że wymagane jest hasło"
+        "confirmPasswordRequired": "Potwierdź, że wymagane jest hasło",
+        "formulaDonations": "Darowizny poprzez moją formułę"
     },
     "billing": {
         "title": "Rozliczenia",

@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Vahvista salasana",
         "loading": "Ladataan asetuksia",
         "saving": "Tallennetaan...",
-        "confirmPasswordRequired": "Vahvista salasana vaaditaan"
+        "confirmPasswordRequired": "Vahvista salasana vaaditaan",
+        "formulaDonations": "Lahjoitukset kaavani kautta"
     },
     "billing": {
         "title": "Laskutus",

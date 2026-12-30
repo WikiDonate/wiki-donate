@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Bevestig wachtwoord",
         "loading": "Voorkeuren laden",
         "saving": "Opslaan...",
-        "confirmPasswordRequired": "Bevestig wachtwoord is vereist"
+        "confirmPasswordRequired": "Bevestig wachtwoord is vereist",
+        "formulaDonations": "Donaties via mijn formule"
     },
     "billing": {
         "title": "Facturering",

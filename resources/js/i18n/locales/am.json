@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "የይለፍ ቃል ያረጋግጡ",
         "loading": "ምርጫዎችን በመጫን ላይ",
         "saving": "በማስቀመጥ ላይ...",
-        "confirmPasswordRequired": "የይለፍ ቃል አረጋግጥ ያስፈልጋል"
+        "confirmPasswordRequired": "የይለፍ ቃል አረጋግጥ ያስፈልጋል",
+        "formulaDonations": "ልገሳ በኔ ቀመር"
     },
     "billing": {
         "title": "የሂሳብ አከፋፈል",

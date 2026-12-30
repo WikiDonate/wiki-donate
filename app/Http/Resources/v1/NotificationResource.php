@@ -21,6 +21,7 @@ class NotificationResource extends JsonResource
             'pageReview' => $this->page_review,
             'emailFromOther' => $this->email_from_other,
             'successfulMention' => $this->successful_mention,
+            'formulaDonations' => $this->formula_donations,
         ];
     }
 }

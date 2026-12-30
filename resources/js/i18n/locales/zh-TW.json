@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "確認密碼",
         "loading": "載入首選項",
         "saving": "正在儲存...",
-        "confirmPasswordRequired": "需要確認密碼"
+        "confirmPasswordRequired": "需要確認密碼",
+        "formulaDonations": "透過我的公式捐款"
     },
     "billing": {
         "title": "計費",

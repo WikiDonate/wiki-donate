@@ -10,6 +10,7 @@ use App\Models\OrganizationPayout;
 use App\Models\TransactionLog;
 use App\Services\Organization\CustomOrganizationNotifier;
 use App\Services\Organization\OrganizationRegistryService;
+use App\Services\Payment\DonationNotifier;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -310,6 +311,7 @@ class DonationFormulaController extends Controller
             ]);
 
             CustomOrganizationNotifier::notifyIfNeeded($report['created'], $formula, $formula->user ?? Auth::user());
+            DonationNotifier::notifyFormulaCreated($formula);
 
             TransactionLog::record('formula.created', [
                 'subject_type' => DonationFormula::class,

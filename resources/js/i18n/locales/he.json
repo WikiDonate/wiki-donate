@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "אשר את הסיסמה",
         "loading": "טעינה העדפות",
         "saving": "שומר...",
-        "confirmPasswordRequired": "אשר נדרשת סיסמה"
+        "confirmPasswordRequired": "אשר נדרשת סיסמה",
+        "formulaDonations": "תרומות דרך הנוסחה שלי"
     },
     "billing": {
         "title": "חיוב",

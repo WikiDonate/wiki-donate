@@ -139,6 +139,12 @@
                             </span>
                             <Checkbox v-model="successfulMention" />
                         </div>
+                        <div class="flex items-center justify-between border-b pb-2">
+                            <span class="text-gray-700 text-sm">
+                                {{ t('preferences.formulaDonations') }}
+                            </span>
+                            <Checkbox v-model="formulaDonations" />
+                        </div>
 
                         <div class="pt-4">
                             <FormSubmitButton
@@ -247,6 +253,7 @@
     const pageReview = ref(false)
     const emailFromOther = ref(false)
     const successfulMention = ref(false)
+    const formulaDonations = ref(true)
     const loading = ref(false)
     const submittingNotifications = ref(false)
 
@@ -267,6 +274,7 @@
                 pageReview: pageReview.value ? 1 : 0,
                 emailFromOther: emailFromOther.value ? 1 : 0,
                 successfulMention: successfulMention.value ? 1 : 0,
+                formulaDonations: formulaDonations.value ? 1 : 0,
             })
 
             if (!response.success) {
@@ -300,6 +308,7 @@
                 pageReview.value = response.data.pageReview === 1
                 emailFromOther.value = response.data.emailFromOther === 1
                 successfulMention.value = response.data.successfulMention === 1
+                formulaDonations.value = response.data.formulaDonations === 1
             }
         } catch (error) {
             if (import.meta.env.DEV) console.error(error)

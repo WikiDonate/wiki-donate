@@ -48,6 +48,7 @@ class NotificationController extends Controller
                 'pageReview' => 'required|in:0,1',
                 'emailFromOther' => 'required|in:0,1',
                 'successfulMention' => 'required|in:0,1',
+                'formulaDonations' => 'required|in:0,1',
             ]);
 
             if ($validator->fails()) {
@@ -66,6 +67,7 @@ class NotificationController extends Controller
                     'page_review' => $request->pageReview,
                     'email_from_other' => $request->emailFromOther,
                     'successful_mention' => $request->successfulMention,
+                    'formula_donations' => $request->formulaDonations,
                 ]
             );
 

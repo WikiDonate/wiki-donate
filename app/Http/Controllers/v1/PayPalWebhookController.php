@@ -11,6 +11,7 @@ use App\Models\PaymentWebhookEvent;
 use App\Models\TransactionLog;
 use App\Rules\SupportedCurrency;
 use App\Services\Ledger\LedgerService;
+use App\Services\Payment\DonationNotifier;
 use App\Services\Payment\PaymentCheckoutService;
 use App\Services\Payment\PayPalClient;
 use App\Services\Payout\OrganizationPayoutService;
@@ -675,6 +676,8 @@ class PayPalWebhookController extends Controller
         ]);
 
         app(LedgerService::class)->recordDonation($donation);
+
+        DonationNotifier::notifyCompleted($donation);
 
         Log::info('PayPal donation recorded via webhook', [
             'order_id' => $orderId,

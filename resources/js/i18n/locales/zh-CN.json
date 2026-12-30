@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "确认密码",
         "loading": "加载首选项",
         "saving": "正在保存...",
-        "confirmPasswordRequired": "需要确认密码"
+        "confirmPasswordRequired": "需要确认密码",
+        "formulaDonations": "通过我的公式捐款"
     },
     "billing": {
         "title": "计费",

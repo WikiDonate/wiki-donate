@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "Επιβεβαίωση κωδικού πρόσβασης",
         "loading": "Φόρτωση προτιμήσεων",
         "saving": "Αποθήκευση...",
-        "confirmPasswordRequired": "Απαιτείται επιβεβαίωση κωδικού πρόσβασης"
+        "confirmPasswordRequired": "Απαιτείται επιβεβαίωση κωδικού πρόσβασης",
+        "formulaDonations": "Δωρεές μέσω της φόρμουλας μου"
     },
     "billing": {
         "title": "Χρέωση",

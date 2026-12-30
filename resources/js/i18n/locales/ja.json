@@ -165,7 +165,8 @@
         "confirmPasswordPlaceholder": "パスワードの確認",
         "loading": "設定の読み込み",
         "saving": "保存中...",
-        "confirmPasswordRequired": "パスワードが必要であることを確認してください"
+        "confirmPasswordRequired": "パスワードが必要であることを確認してください",
+        "formulaDonations": "私の公式を通じた寄付"
     },
     "billing": {
         "title": "請求",
